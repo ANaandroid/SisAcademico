@@ -8,20 +8,20 @@
 ## Cómo retomar (próxima sesión)
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
-2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (40 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. Seguir con la **Fase 3**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
+2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (58 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
+3. Seguir con la **Fase 4**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
-## Estado al 2026-12-02 (fin de la Fase 2)
+## Estado al 2026-12-02 (fin de la Fase 3)
 
 | Fase | Qué | Estado |
 |---|---|---|
 | 0 | API v1 en el Sistema de Matrículas (RF-29, RF-30) | ✅ Hecha en local: commit `1ee5029`, 105 pruebas. ⏳ **Falta**: subir `despliegue/sismatricula-actualizacion-8.zip` (cron en `plan-mejoras.md` §19), probar `/api/v1/programas` → 401, tag `v1.5` |
 | 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. En GitHub: `ANaandroid/SisAcademico` (privado) |
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
-| 3 | Asignación de cursos, horarios y sílabos | ⏭️ Siguiente |
-| 4 | Docente: evaluaciones, calificaciones y asistencia | ⬜ Pendiente |
+| 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
+| 4 | Docente: evaluaciones, calificaciones y asistencia | ⏭️ Siguiente |
 | 5 | Recuperación, actas y envío a Matrícula | ⬜ Pendiente |
 | 6 | Reportes, documentación, despliegue | ⬜ Pendiente |
 
@@ -53,11 +53,11 @@
 - [x] Comando `academico:sincronizar` + botón + programación diaria; resumen de cambios — commit `c0fe1d6`
 - [x] Pantallas de estudiantes, cursos y períodos (solo lectura si vienen de Matrícula; CRUD si son locales) — commit `0da7c3c`; también programas, matriculados por curso y matrícula local
 
-### Fase 3 — Asignación de cursos
+### Fase 3 — Asignación de cursos ✅
 - [x] Formulario período → programa → ciclo → curso → docente + sección (RA-08) — commit `e8c266b`
 - [x] Horarios con validación de cruces de docente y aula, carga horaria máxima (RA-07) — commit `2779d16`
 - [x] Sílabo en PDF (docente sube; jefe aprueba u observa) — commit `4228c93`
-- [ ] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar)
+- [x] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar) — commit `fd16082`
 
 ### Fase 4 — Docente
 - [ ] «Mis cursos» (solo sus asignaciones, RA-05)
@@ -120,6 +120,11 @@
   - Migración `2026_12_04_000003_create_silabos_table` (uno por asignación), enum `EstadoSilabo` (por revisar / aprobado / observado), modelo `Silabo`.
   - `App\Services\Academico\SilaboService`: el PDF va al disco privado `local` (`storage/app/private/silabos/<período>/`), con nombre aleatorio; se comprueba la firma `%PDF-` además de la extensión y el tamaño (máx. 10 MB). Reemplazar borra el archivo anterior y vuelve a «Por revisar». Aprobado = el docente ya no lo cambia (el jefe puede observarlo para reabrirlo). Aprobar u observar avisa al docente por correo; auditoría `subir_silabo`, `aprobar_silabo`, `observar_silabo`.
   - `/silabos`: el docente ve solo sus cursos (**RA-05**) y sube o reemplaza; el jefe filtra por período y estado, abre el PDF, aprueba u observa con motivo. El PDF (`/silabos/{id}/pdf`) solo lo ven la Unidad Académica y el docente del curso; sin caché. Menú «Mis sílabos» (docente) y «Sílabos» (gestión).
+- **2026-12-02 · Fase 3.4 — Panel «Avance».** Commit `fd16082`. 58 pruebas (2 nuevas en `tests/Feature/AvanceTest.php`).
+  - `App\Services\Academico\AvanceService::resumen(Periodo)`: cursos con estudiantes vigentes y sin docente, asignaciones sin horario, sílabos (sin subir / por revisar / observados / aprobados), notas abiertas o cerradas, actas enviadas y el avance por docente (cursos, horas, sin horario, sílabos aprobados, notas cerradas). Sin N+1 (todo en 2 consultas más las relaciones).
+  - `/avance` (Administrador y Jefe): 4 tarjetas, barras de progreso, lista de cursos sin docente con botón «Asignar» (abre el formulario con programa, ciclo y curso elegidos) y tabla por docente. Menú «Avance del período».
+  - Inicio de la gestión: tres indicadores nuevos del período activo (cursos sin docente, sílabos por revisar, notas sin cerrar).
+- **Fin de la Fase 3.** Las «notas sin cerrar» se llenan de verdad en las fases 4 y 5 (cuando el docente cierre y el jefe apruebe).
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
