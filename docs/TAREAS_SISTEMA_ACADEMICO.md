@@ -21,7 +21,7 @@
 | 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. En GitHub: `ANaandroid/SisAcademico` (privado) |
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
 | 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
-| 4 | Docente: evaluaciones, calificaciones y asistencia | ⏭️ Siguiente |
+| 4 | Docente: evaluaciones, calificaciones y asistencia | 🔄 En curso |
 | 5 | Recuperación, actas y envío a Matrícula | ⬜ Pendiente |
 | 6 | Reportes, documentación, despliegue | ⬜ Pendiente |
 
@@ -60,7 +60,7 @@
 - [x] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar) — commit `fd16082`
 
 ### Fase 4 — Docente
-- [ ] «Mis cursos» (solo sus asignaciones, RA-05)
+- [x] «Mis cursos» (solo sus asignaciones, RA-05) — commit `1a130b3`
 - [ ] Evaluaciones con pesos que suman 100 % (RA-02)
 - [ ] Grilla de calificaciones con guardado por lotes
 - [ ] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03)
@@ -125,6 +125,11 @@
   - `/avance` (Administrador y Jefe): 4 tarjetas, barras de progreso, lista de cursos sin docente con botón «Asignar» (abre el formulario con programa, ciclo y curso elegidos) y tabla por docente. Menú «Avance del período».
   - Inicio de la gestión: tres indicadores nuevos del período activo (cursos sin docente, sílabos por revisar, notas sin cerrar).
 - **Fin de la Fase 3.** Las «notas sin cerrar» se llenan de verdad en las fases 4 y 5 (cuando el docente cierre y el jefe apruebe).
+- **2026-12-02 · Fase 4.1 — «Mis cursos».** Commit `1a130b3`. 61 pruebas (3 nuevas en `tests/Feature/MisCursosTest.php`).
+  - `App\Policies\AsignacionPolicy`: **RA-05** `ver` (el docente dueño o la gestión) y `editar` (solo el docente dueño, con la asignación abierta y el período activo). El `Controller` base usa `AuthorizesRequests`.
+  - `/mis-cursos` (docente): tarjetas de sus cursos con estudiantes, horario y estado del sílabo; selector de período si tiene varios. El inicio del docente muestra los mismos cursos del período activo.
+  - `/mis-cursos/{id}` («Registro del curso»): cabecera con curso, docente, horario y estado, pestañas (se completan en 4.2–4.4) y lista de estudiantes vigentes por apellidos (`Asignacion::estudiantes()`), con la marca de repitencia. La gestión lo abre desde «Asignación de cursos» en solo lectura.
+  - Corrección: `Asignacion` tiene `$attributes` (sección A, estado abierta) para que el modelo recién creado no quede con estado nulo.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
