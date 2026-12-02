@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Exceptions\MatriculaApiException;
+use App\Services\Integracion\MatriculaApiClient;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
+use Tests\TestCase;
+
+class MatriculaApiClientTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Sleep::fake(); // los reintentos no esperan de verdad
+        config(['academico.matricula.url' => 'https://matricula.test/api/v1', 'academico.matricula.token' => 'sismat_prueba']);
+    }
+
+    public function test_envia_el_token_y_lee_los_catalogos(): void
+    {
+        Http::fake(['matricula.test/api/v1/programas' => Http::response(['data' => [['id' => 1, 'nombre' => 'APSTI']]])]);
+
+        $this->assertSame('APSTI', app(MatriculaApiClient::class)->programas()[0]['nombre']);
+        Http::assertSent(fn (Request $r) => $r->hasHeader('Authorization', 'Bearer sismat_prueba') && $r->hasHeader('Accept', 'application/json'));
+    }
+
+    public function test_recorre_todas_las_paginas_de_matriculados(): void
+    {
+        Http::fake(['matricula.test/api/v1/periodos/3/matriculados*' => Http::sequence()
+            ->push(['data' => [['curso_id' => 1]], 'meta' => ['pagina' => 1, 'ultima_pagina' => 2]])
+            ->push(['data' => [['curso_id' => 2]], 'meta' => ['pagina' => 2, 'ultima_pagina' => 2]])]);
+
+        $this->assertCount(2, app(MatriculaApiClient::class)->matriculados(3));
+        Http::assertSentCount(2);
+    }
+
+    public function test_mensajes_claros_ante_errores(): void
+    {
+        $cliente = app(MatriculaApiClient::class);
+
+        Http::fake(['*' => Http::response(['message' => 'Unauthenticated.'], 401)]);
+        $this->assertMensaje(fn () => $cliente->periodos(), 'rechazó el token');
+
+        config(['academico.matricula.token' => null]);
+        $this->assertMensaje(fn () => $cliente->periodos(), 'Falta configurar');
+    }
+
+    public function test_reintenta_si_se_corta_la_conexion(): void
+    {
+        Http::fake(['*' => Http::sequence()->pushFailedConnection()->push(['data' => []])]);
+        $this->assertSame([], app(MatriculaApiClient::class)->periodos());
+    }
+
+    public function test_si_matricula_no_responde_avisa(): void
+    {
+        Http::fake(['*' => fn () => throw new ConnectionException('caído')]);
+        $this->assertMensaje(fn () => app(MatriculaApiClient::class)->periodos(), 'No se pudo conectar');
+    }
+
+    public function test_no_reintenta_errores_del_cliente(): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'El acta no se registró'], 422)]);
+        $this->assertMensaje(fn () => app(MatriculaApiClient::class)->enviarActa(['codigo' => 'X']), 'El acta no se registró');
+        Http::assertSentCount(1);
+    }
+
+    private function assertMensaje(callable $accion, string $texto): void
+    {
+        try {
+            $accion();
+            $this->fail('Se esperaba MatriculaApiException');
+        } catch (MatriculaApiException $e) {
+            $this->assertStringContainsString($texto, $e->getMessage());
+        }
+    }
+}
