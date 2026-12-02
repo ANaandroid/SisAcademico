@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict($this->app->runningUnitTests());
 
         // IDs numéricos en las URLs: /docentes/abc responde 404 y no 405.
-        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion'] as $parametro) {
+        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion', 'horario'] as $parametro) {
             Route::pattern($parametro, '[0-9]+');
         }
 
@@ -70,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
             'adminlte.plugins.iestp' => [
                 'active' => true,
                 'files' => [
-                    ['type' => 'css', 'asset' => true, 'location' => 'css/iestp.css?v=1.0'],
+                    ['type' => 'css', 'asset' => true, 'location' => 'css/iestp.css?v=1.1'],
                     ['type' => 'js', 'asset' => true, 'location' => 'js/iestp.js?v=1.0'],
                 ],
             ],
@@ -90,6 +90,7 @@ class AppServiceProvider extends ServiceProvider
 
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],
                 ['text' => 'Asignación de cursos', 'route' => 'asignaciones.index', 'icon' => 'bi bi-diagram-3', 'can' => 'menu-gestion', 'active' => ['asignaciones*']],
+                ['text' => 'Horarios', 'route' => 'horarios.index', 'icon' => 'bi bi-calendar-week', 'can' => 'menu-gestion'],
                 ['text' => 'Docentes', 'route' => 'docentes.index', 'icon' => 'bi bi-person-video3', 'can' => 'menu-gestion'],
                 ['text' => 'Sincronizar con Matrícula', 'route' => 'integracion.index', 'icon' => 'bi bi-arrow-repeat', 'can' => 'menu-gestion'],
 

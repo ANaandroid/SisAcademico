@@ -6,6 +6,7 @@ use App\Enums\EstadoAsignacion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** RF-A05: curso + sección que dicta un docente en un período. */
 class Asignacion extends Model
@@ -32,6 +33,11 @@ class Asignacion extends Model
     public function docente(): BelongsTo
     {
         return $this->belongsTo(Docente::class);
+    }
+
+    public function horarios(): HasMany
+    {
+        return $this->hasMany(Horario::class)->orderBy('dia')->orderBy('hora_inicio');
     }
 
     /** Estudiantes vigentes del curso en el período (por ahora todas las secciones comparten la lista). */

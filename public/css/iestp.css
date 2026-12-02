@@ -296,3 +296,8 @@
     .acceso-tarjeta, .login-page .card, .progreso .actual .punto { animation: none; }
     .card-elevable, .btn { transition: none; }
 }
+
+/* Horarios (Fase 3): bloques de la rejilla semanal */
+.tabla-semana td { width: 16.66%; min-width: 8rem; }
+.bloque-horario { border-left: 3px solid var(--bs-primary); background: var(--bs-tertiary-bg); border-radius: .375rem; padding: .35rem .5rem; margin-bottom: .35rem; }
+.bloque-horario.bloque-actual { border-left-color: var(--bs-warning); background: var(--bs-warning-bg-subtle); }

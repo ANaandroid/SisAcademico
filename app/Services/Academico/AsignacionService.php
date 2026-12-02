@@ -12,7 +12,7 @@ use App\Services\AuditoriaService;
 /** RF-A05: asignar cursos a los docentes (RA-07 carga horaria, RA-08 período y docente activos). */
 class AsignacionService
 {
-    public function __construct(private AuditoriaService $auditoria) {}
+    public function __construct(private AuditoriaService $auditoria, private HorarioService $horarios) {}
 
     public function asignar(Periodo $periodo, Curso $curso, Docente $docente, string $seccion = 'A'): Asignacion
     {
@@ -35,10 +35,11 @@ class AsignacionService
     /** Cambiar de docente o de sección mientras la asignación siga abierta. */
     public function actualizar(Asignacion $asignacion, Docente $docente, string $seccion): Asignacion
     {
-        $asignacion->loadMissing(['periodo', 'curso']);
+        $asignacion->loadMissing(['periodo', 'curso', 'docente']);
         $this->validarEditable($asignacion);
         if ($docente->isNot($asignacion->docente)) {
             $this->validarDocente($docente, $asignacion->periodo, $asignacion->curso);
+            $this->horarios->validarCambioDocente($asignacion->loadMissing('horarios'), $docente);
         }
         $repetida = Asignacion::where(['periodo_id' => $asignacion->periodo_id, 'curso_id' => $asignacion->curso_id, 'seccion' => $seccion])
             ->whereKeyNot($asignacion->id)->exists();

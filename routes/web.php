@@ -7,6 +7,7 @@ use App\Http\Controllers\CursoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocenteController;
 use App\Http\Controllers\EstudianteController;
+use App\Http\Controllers\HorarioController;
 use App\Http\Controllers\IntegracionController;
 use App\Http\Controllers\MatriculadoController;
 use App\Http\Controllers\PasswordController;
@@ -43,6 +44,11 @@ Route::middleware(['auth', 'activo'])->group(function () {
 
         // RF-A05: asignación de cursos a docentes
         Route::resource('asignaciones', AsignacionController::class)->except('show')->parameters(['asignaciones' => 'asignacion']);
+        // RF-A06: horarios (cruces de docente y aula, RA-07)
+        Route::get('/horarios', [HorarioController::class, 'index'])->name('horarios.index');
+        Route::get('/asignaciones/{asignacion}/horario', [HorarioController::class, 'edit'])->name('horarios.edit');
+        Route::post('/asignaciones/{asignacion}/horario', [HorarioController::class, 'store'])->name('horarios.store');
+        Route::delete('/horarios/{horario}', [HorarioController::class, 'destroy'])->name('horarios.destroy');
 
         Route::get('/integracion', [IntegracionController::class, 'index'])->name('integracion.index');
         // Datos académicos: lo importado de Matrícula es de solo lectura; lo local se edita (sin conexión).

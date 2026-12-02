@@ -40,6 +40,7 @@
                     <td class="text-center"><a href="{{ route('matriculados.index', ['periodo_id' => $a->periodo_id, 'curso_id' => $a->curso_id]) }}">{{ $a->matriculados_count }}</a></td>
                     <td><x-badge :estado="$a->estado" /></td>
                     <td class="text-end text-nowrap">
+                        <a href="{{ route('horarios.edit', $a) }}" class="btn btn-sm btn-outline-secondary" aria-label="Horario de {{ $a->curso->nombre }}" title="Horario"><i class="bi bi-calendar-week"></i></a>
                         @if ($a->estaAbierta() && $periodo->estaActivo())
                             <a href="{{ route('asignaciones.edit', $a) }}" class="btn btn-sm btn-outline-primary" aria-label="Cambiar docente de {{ $a->curso->nombre }}"><i class="bi bi-pencil"></i></a>
                             <form method="POST" action="{{ route('asignaciones.destroy', $a) }}" class="d-inline" onsubmit="return confirm('¿Quitar al docente de {{ e($a->curso->nombre) }}?')">
