@@ -90,6 +90,7 @@ class AppServiceProvider extends ServiceProvider
 
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],
                 ['text' => 'Docentes', 'route' => 'docentes.index', 'icon' => 'bi bi-person-video3', 'can' => 'menu-gestion'],
+                ['text' => 'Sincronizar con Matrícula', 'route' => 'integracion.index', 'icon' => 'bi bi-arrow-repeat', 'can' => 'menu-gestion'],
 
                 ['header' => 'ADMINISTRACIÓN', 'can' => 'menu-admin'],
                 ['text' => 'Usuarios y roles', 'route' => 'usuarios.index', 'icon' => 'bi bi-person-gear', 'can' => 'menu-admin'],

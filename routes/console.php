@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// RF-A03: importación diaria desde el Sistema de Matrículas (en el hosting, un cron ejecuta «schedule:run» cada minuto).
+Schedule::command('academico:sincronizar')->dailyAt('05:30')->withoutOverlapping()->onOneServer();

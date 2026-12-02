@@ -4,6 +4,7 @@ use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocenteController;
+use App\Http\Controllers\IntegracionController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::resource('docentes', DocenteController::class)->except(['show', 'destroy']);
         Route::patch('/docentes/{docente}/estado', [DocenteController::class, 'estado'])->name('docentes.estado');
         Route::post('/docentes/{docente}/enlace', [DocenteController::class, 'enlace'])->middleware('throttle:10,1')->name('docentes.enlace');
+
+        Route::get('/integracion', [IntegracionController::class, 'index'])->name('integracion.index');
+        Route::post('/integracion/sincronizar', [IntegracionController::class, 'sincronizar'])->middleware('throttle:3,1')->name('integracion.sincronizar');
     });
 
     // Administración
