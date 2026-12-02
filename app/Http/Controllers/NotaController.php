@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\ReglaNegocioException;
 use App\Http\Requests\NotasRequest;
 use App\Models\Asignacion;
+use App\Services\Academico\CalculoNotasService;
 use App\Services\Academico\CalificacionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -14,7 +15,7 @@ class NotaController extends Controller
 {
     public function __construct(private CalificacionService $servicio) {}
 
-    public function edit(Asignacion $asignacion): View
+    public function edit(Asignacion $asignacion, CalculoNotasService $calculo): View
     {
         $this->authorize('ver', $asignacion);
         $asignacion->load(['periodo', 'curso.programa', 'docente', 'horarios', 'evaluaciones']);
@@ -23,6 +24,7 @@ class NotaController extends Controller
             'asignacion' => $asignacion,
             'estudiantes' => $asignacion->estudiantes(),
             'grilla' => $this->servicio->grilla($asignacion),
+            'calculo' => $calculo->calcular($asignacion),
             'editable' => auth()->user()->can('editar', $asignacion),
             'aprobatoria' => (int) config('academico.reglas.nota_aprobatoria'),
         ]);

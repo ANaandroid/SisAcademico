@@ -18,6 +18,7 @@ use App\Http\Controllers\NotaController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\ProgramaController;
+use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\SilaboController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,7 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/sesiones/{sesion}/edit', [AsistenciaController::class, 'edit'])->name('asistencia.edit');
     Route::put('/sesiones/{sesion}', [AsistenciaController::class, 'update'])->name('asistencia.update');
     Route::delete('/sesiones/{sesion}', [AsistenciaController::class, 'destroy'])->name('asistencia.destroy');
+    Route::get('/mis-cursos/{asignacion}/registro.pdf', [RegistroController::class, 'pdf'])->middleware('throttle:20,1')->name('registro.pdf');
     Route::put('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'update'])->name('evaluaciones.update');
     Route::delete('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'destroy'])->name('evaluaciones.destroy');
 

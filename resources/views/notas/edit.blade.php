@@ -20,7 +20,7 @@
                     @foreach ($asignacion->evaluaciones as $e)
                         <th class="text-center col-nota" title="{{ $e->nombre }}"><div class="small text-truncate">{{ $e->nombre }}</div><div class="fw-normal small">{{ $e->peso }} %</div></th>
                     @endforeach
-                    @isset($calculo)<th class="text-center col-nota">Promedio</th><th class="text-center">Condición</th>@endisset
+                    <th class="text-center col-nota">Promedio</th><th class="text-center col-nota">Nota final</th><th class="text-center">Condición</th>
                 </tr>
             </thead>
             <tbody>
@@ -40,11 +40,12 @@
                             @endif
                         </td>
                     @endforeach
-                    @isset($calculo)
-                        @php $r = $calculo[$m->id]; @endphp
-                        <td class="text-center fw-semibold">{{ $r->promedio === null ? '—' : number_format($r->promedio, 2) }}</td>
-                        <td class="text-center"><x-badge :estado="$r->condicion" /></td>
-                    @endisset
+                    @php $r = $calculo[$m->id]; @endphp
+                    <td class="text-center">{{ $r->promedio === null ? '—' : number_format($r->promedio, 2, ',', '') }}</td>
+                    <td @class(['text-center fw-bold', 'nota-baja-texto' => $r->notaFinal !== null && $r->notaFinal < $aprobatoria])>{{ $r->notaFinal === null ? '—' : str_pad((string) $r->notaFinal, 2, '0', STR_PAD_LEFT) }}</td>
+                    <td class="text-center text-nowrap"><x-badge :estado="$r->condicion" />
+                        @if ($r->condicion === \App\Enums\CondicionNota::PENDIENTE && $r->notasFaltantes)<div class="small text-muted">faltan {{ $r->notasFaltantes }}</div>@endif
+                        @if ($r->puedeRecuperar)<div class="small text-warning-emphasis">puede recuperar</div>@endif</td>
                 </tr>
             @endforeach
             </tbody>
@@ -55,7 +56,7 @@
             <button class="btn btn-primary" data-cargando="Guardando…"><i class="bi bi-save"></i> Guardar notas</button>
             <span class="small text-muted" id="aviso-cambios" hidden><i class="bi bi-exclamation-circle text-warning" aria-hidden="true"></i> Hay cambios sin guardar.</span>
         @endif
-        <span class="small text-muted ms-auto">Escala 0–20 · aprobado desde {{ $aprobatoria }} · deje vacío lo que aún no califica. <span class="text-danger">En rojo</span>: menor de {{ $aprobatoria }}.</span>
+        <span class="small text-muted ms-auto">Promedio y condición se actualizan al guardar · Escala 0–20 · aprobado desde {{ $aprobatoria }} · deje vacío lo que aún no califica. <span class="text-danger">En rojo</span>: menor de {{ $aprobatoria }}.</span>
     </div>
 </form>
 @if ($editable)
