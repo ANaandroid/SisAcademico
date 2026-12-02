@@ -62,7 +62,7 @@
 ### Fase 4 — Docente
 - [x] «Mis cursos» (solo sus asignaciones, RA-05) — commit `1a130b3`
 - [x] Evaluaciones con pesos que suman 100 % (RA-02) — commit `ca6f868`
-- [ ] Grilla de calificaciones con guardado por lotes
+- [x] Grilla de calificaciones con guardado por lotes — commit `c154365`
 - [ ] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03)
 - [ ] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF
 
@@ -134,6 +134,11 @@
   - Migración `2026_12_05_000001_create_evaluaciones_table` (nombre, peso entero 1–100 %, orden, fecha opcional; se borran con la asignación). Modelo `Evaluacion`.
   - `App\Services\Academico\EvaluacionService`: **RA-02** los pesos nunca pasan de 100 % (el mensaje dice cuánto queda disponible); hasta 12 evaluaciones; plantilla «Prácticas 30 % · Trabajo o proyecto 30 % · Evaluación final 40 %» si el curso no tiene ninguna. Borrar una evaluación borra sus notas (se avisa antes). Auditoría `crear_evaluacion`, `actualizar_evaluacion` (con el cambio de peso), `eliminar_evaluacion`. Nombres sin repetir, sin distinguir mayúsculas (igual en SQLite y MySQL).
   - Pestaña «Evaluaciones» del registro del curso: edición en la misma tabla, fila para agregar con el peso que falta, aviso verde si suman 100 % y amarillo si no (para cerrar notas hará falta 100 %). Todo con la `AsignacionPolicy` (RA-05): otro docente 403, la gestión solo lee.
+- **2026-12-02 · Fase 4.3 — Grilla de calificaciones.** Commit `c154365`. 67 pruebas (3 nuevas en `tests/Feature/NotaTest.php`).
+  - Migración `2026_12_05_000002_create_calificaciones_table` (evaluación × matriculado, nota entera 0–20, única). Se borra con la evaluación; el matriculado con notas no se borra (`restrict`) y «Retirar» (matrícula local) avisa «ya tiene notas».
+  - `App\Services\Academico\CalificacionService::guardarLote()`: recibe toda la planilla `notas[matriculado][evaluación]`, comprueba que estudiantes (vigentes) y evaluaciones sean de ese curso, y en una transacción guarda solo lo que cambió (vacío = borrar). Una entrada de auditoría `guardar_notas` por guardado con el conteo.
+  - `NotasRequest`: enteros de 0 a 20; normaliza «08» → «8» (el validador `integer` rechazaba el cero inicial).
+  - Pestaña «Notas»: tabla estudiantes × evaluaciones (con su peso), notas menores de 13 en rojo, Enter baja a la fila siguiente, aviso de cambios sin guardar al salir. La gestión y el curso cerrado la ven en solo lectura (RA-05).
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
