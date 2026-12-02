@@ -97,6 +97,8 @@
 
 - **2026-12-02 · Subida a GitHub.** `SisMatricula`: push de `1ee5029` (API v1). Nuevo repo **privado** `ANaandroid/SisAcademico` con todo lo de las fases 1 y 2 (commits `1d0ebf4` … `0da7c3c`) y esta lista movida a `docs/` (commit `6bd842d`). Sin `.env`, sin base de datos y sin `vendor/` en el repo.
 
+- **2026-12-02 · Arreglo de instalación (sesión en la nube).** El `composer.lock` subido se había resuelto con PHP 8.4 (Symfony 8.x pide PHP ≥ 8.4.1) y `composer install` fallaba en PHP 8.3. Se fijó `config.platform.php = 8.3.0` en `composer.json` y se regeneró el lock (Symfony 7.4). Se añadió `tests/Unit/.gitkeep` porque `phpunit.xml` exige esa carpeta y git no guarda carpetas vacías. 40 pruebas en verde, Pint OK.
+
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
 - **Matrícula es el dueño** de programas, cursos, períodos, estudiantes y matrículas; el Académico los importa y solo tiene formularios propios para trabajar sin conexión.
