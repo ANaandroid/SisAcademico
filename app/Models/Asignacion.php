@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoAsignacion;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,9 @@ class Asignacion extends Model
     protected $table = 'asignaciones';
 
     protected $fillable = ['periodo_id', 'curso_id', 'docente_id', 'seccion', 'estado'];
+
+    /** Los mismos valores por defecto que la tabla, para que el modelo recién creado los tenga. */
+    protected $attributes = ['seccion' => 'A', 'estado' => 'abierta'];
 
     protected function casts(): array
     {
@@ -50,6 +54,14 @@ class Asignacion extends Model
     public function matriculados(): Builder
     {
         return Matriculado::where('periodo_id', $this->periodo_id)->where('curso_id', $this->curso_id)->vigentes();
+    }
+
+    /** Lista del curso: matriculados vigentes con su estudiante, por apellidos (registro, asistencia y actas). */
+    public function estudiantes(): Collection
+    {
+        return $this->matriculados()->with('estudiante')
+            ->join('estudiantes', 'estudiantes.id', '=', 'matriculados.estudiante_id')
+            ->orderBy('estudiantes.apellidos')->orderBy('estudiantes.nombres')->select('matriculados.*')->get();
     }
 
     /** Agrega «matriculados_count» sin consultas N+1 (listados). */

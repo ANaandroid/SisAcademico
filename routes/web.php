@@ -11,6 +11,7 @@ use App\Http\Controllers\EstudianteController;
 use App\Http\Controllers\HorarioController;
 use App\Http\Controllers\IntegracionController;
 use App\Http\Controllers\MatriculadoController;
+use App\Http\Controllers\MisCursosController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\ProgramaController;
@@ -37,6 +38,10 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/perfil', [PasswordController::class, 'perfil'])->name('perfil');
     Route::put('/perfil/password', [PasswordController::class, 'cambiar'])->middleware('throttle:5,1')->name('perfil.password');
+
+    // RF-A09: cursos del docente (RA-05: cada acción revisa la AsignacionPolicy)
+    Route::get('/mis-cursos', [MisCursosController::class, 'index'])->middleware('role:docente')->name('mis-cursos.index');
+    Route::get('/mis-cursos/{asignacion}', [MisCursosController::class, 'show'])->name('mis-cursos.show');
 
     // RF-A07: sílabos (cada rol ve lo suyo; el docente solo sus cursos)
     Route::get('/silabos', [SilaboController::class, 'index'])->name('silabos.index');

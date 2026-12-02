@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Rol;
+use App\Models\Asignacion;
 use App\Models\Docente;
 use App\Models\Periodo;
 use App\Models\User;
@@ -18,7 +19,13 @@ class DashboardController extends Controller
         $usuario = $request->user();
 
         if ($usuario->tieneRol(Rol::DOCENTE)) {
-            return view('dashboard', ['docente' => $usuario->docente]);
+            $periodo = Periodo::activo()->first();
+            $asignaciones = $periodo && $usuario->docente
+                ? Asignacion::query()->select('asignaciones.*')->conMatriculados()->with(['curso.programa', 'horarios', 'silabo', 'periodo'])
+                    ->where('periodo_id', $periodo->id)->where('docente_id', $usuario->docente->id)->get()
+                : collect();
+
+            return view('dashboard', ['docente' => $usuario->docente, 'periodo' => $periodo, 'asignaciones' => $asignaciones]);
         }
 
         $periodo = Periodo::activo()->first();

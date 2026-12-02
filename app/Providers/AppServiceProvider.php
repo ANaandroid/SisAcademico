@@ -89,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
                 ['text' => 'Inicio', 'route' => 'dashboard', 'icon' => 'bi bi-speedometer2'],
 
                 ['header' => 'MIS CURSOS', 'can' => 'menu-docente'],
+                ['text' => 'Mis cursos', 'route' => 'mis-cursos.index', 'icon' => 'bi bi-journal-bookmark', 'can' => 'menu-docente', 'active' => ['mis-cursos*']],
                 ['text' => 'Mis sílabos', 'route' => 'silabos.index', 'icon' => 'bi bi-file-earmark-pdf', 'can' => 'menu-docente'],
 
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],

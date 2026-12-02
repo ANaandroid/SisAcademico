@@ -28,8 +28,9 @@
             <div class="card-body">
                 <h2 class="h5"><i class="bi bi-person-video3 me-1"></i> {{ $docente?->nombreCompleto() ?? auth()->user()->name }}</h2>
                 <p class="text-muted mb-1">DNI {{ $docente?->dni ?? '—' }} · {{ $docente?->condicion?->label() }} @if ($docente?->especialidad) · {{ $docente->especialidad }} @endif</p>
-                <p class="mb-0">Aquí verá los cursos que la Unidad Académica le asigne en el período, con su horario, sílabo, asistencia y notas.</p>
             </div>
         </div>
+        <h2 class="h5 mt-4 mb-3">Mis cursos{{ $periodo ? ' en '.$periodo->nombre : '' }}</h2>
+        @include('mis-cursos._lista')
     @endisset
 @stop
