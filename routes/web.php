@@ -13,6 +13,7 @@ use App\Http\Controllers\MatriculadoController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\ProgramaController;
+use App\Http\Controllers\SilaboController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,11 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/perfil', [PasswordController::class, 'perfil'])->name('perfil');
     Route::put('/perfil/password', [PasswordController::class, 'cambiar'])->middleware('throttle:5,1')->name('perfil.password');
 
+    // RF-A07: sílabos (cada rol ve lo suyo; el docente solo sus cursos)
+    Route::get('/silabos', [SilaboController::class, 'index'])->name('silabos.index');
+    Route::get('/silabos/{silabo}/pdf', [SilaboController::class, 'ver'])->name('silabos.ver');
+    Route::post('/asignaciones/{asignacion}/silabo', [SilaboController::class, 'store'])->middleware(['role:docente', 'throttle:10,1'])->name('silabos.store');
+
     // Unidad Académica: Administrador y Jefe de Unidad Académica
     Route::middleware('role:admin,jefe_academico')->group(function () {
         Route::resource('docentes', DocenteController::class)->except(['show', 'destroy']);
@@ -49,6 +55,8 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::get('/asignaciones/{asignacion}/horario', [HorarioController::class, 'edit'])->name('horarios.edit');
         Route::post('/asignaciones/{asignacion}/horario', [HorarioController::class, 'store'])->name('horarios.store');
         Route::delete('/horarios/{horario}', [HorarioController::class, 'destroy'])->name('horarios.destroy');
+        Route::patch('/silabos/{silabo}/aprobar', [SilaboController::class, 'aprobar'])->name('silabos.aprobar');
+        Route::patch('/silabos/{silabo}/observar', [SilaboController::class, 'observar'])->name('silabos.observar');
 
         Route::get('/integracion', [IntegracionController::class, 'index'])->name('integracion.index');
         // Datos académicos: lo importado de Matrícula es de solo lectura; lo local se edita (sin conexión).

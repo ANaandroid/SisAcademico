@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict($this->app->runningUnitTests());
 
         // IDs numéricos en las URLs: /docentes/abc responde 404 y no 405.
-        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion', 'horario'] as $parametro) {
+        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion', 'horario', 'silabo'] as $parametro) {
             Route::pattern($parametro, '[0-9]+');
         }
 
@@ -88,9 +88,13 @@ class AppServiceProvider extends ServiceProvider
                 ['type' => 'darkmode-widget', 'topnav_right' => true],
                 ['text' => 'Inicio', 'route' => 'dashboard', 'icon' => 'bi bi-speedometer2'],
 
+                ['header' => 'MIS CURSOS', 'can' => 'menu-docente'],
+                ['text' => 'Mis sílabos', 'route' => 'silabos.index', 'icon' => 'bi bi-file-earmark-pdf', 'can' => 'menu-docente'],
+
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],
                 ['text' => 'Asignación de cursos', 'route' => 'asignaciones.index', 'icon' => 'bi bi-diagram-3', 'can' => 'menu-gestion', 'active' => ['asignaciones*']],
                 ['text' => 'Horarios', 'route' => 'horarios.index', 'icon' => 'bi bi-calendar-week', 'can' => 'menu-gestion'],
+                ['text' => 'Sílabos', 'route' => 'silabos.index', 'icon' => 'bi bi-file-earmark-pdf', 'can' => 'menu-gestion'],
                 ['text' => 'Docentes', 'route' => 'docentes.index', 'icon' => 'bi bi-person-video3', 'can' => 'menu-gestion'],
                 ['text' => 'Sincronizar con Matrícula', 'route' => 'integracion.index', 'icon' => 'bi bi-arrow-repeat', 'can' => 'menu-gestion'],
 
