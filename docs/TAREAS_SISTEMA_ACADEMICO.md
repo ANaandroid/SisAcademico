@@ -5,6 +5,14 @@
 > Ubicación: `sistema-academico/docs/TAREAS_SISTEMA_ACADEMICO.md` (en el repo privado `ANaandroid/SisAcademico`); en la carpeta raíz hay un enlace con el mismo nombre.
 > Bitácora de despliegues: `plan-mejoras.md` §19 en adelante. Registro de auditoría: `REGISTRO_AUDITORIA.md`.
 
+## Cómo retomar (próxima sesión)
+
+1. Leer este archivo completo (estado, bitácora y decisiones).
+2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (40 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
+3. Seguir con la **Fase 3**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
+4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
+5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
+
 ## Estado al 2026-12-02 (fin de la Fase 2)
 
 | Fase | Qué | Estado |
@@ -96,6 +104,8 @@
 - **Fin de la Fase 2.** Pendiente al desplegar: poner `MATRICULA_API_URL` y `MATRICULA_API_TOKEN` en el `.env` del Académico y el cron de `schedule:run`.
 
 - **2026-12-02 · Subida a GitHub.** `SisMatricula`: push de `1ee5029` (API v1). Nuevo repo **privado** `ANaandroid/SisAcademico` con todo lo de las fases 1 y 2 (commits `1d0ebf4` … `0da7c3c`) y esta lista movida a `docs/` (commit `6bd842d`). Sin `.env`, sin base de datos y sin `vendor/` en el repo.
+
+- **2026-12-02 · Cierre de la sesión.** Todo guardado: bitácora y «Cómo retomar» en este archivo, `REGISTRO_AUDITORIA.md` §12 (raíz y `sistema-matriculas/docs/`), `plan-mejoras.md` §19 y memoria del asistente. Repos `SisMatricula` y `SisAcademico` al día en GitHub.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
