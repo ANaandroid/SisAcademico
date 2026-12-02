@@ -56,7 +56,7 @@
 ### Fase 3 — Asignación de cursos
 - [x] Formulario período → programa → ciclo → curso → docente + sección (RA-08) — commit `e8c266b`
 - [x] Horarios con validación de cruces de docente y aula, carga horaria máxima (RA-07) — commit `2779d16`
-- [ ] Sílabo en PDF (docente sube; jefe aprueba u observa)
+- [x] Sílabo en PDF (docente sube; jefe aprueba u observa) — commit `4228c93`
 - [ ] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar)
 
 ### Fase 4 — Docente
@@ -116,6 +116,10 @@
   - Migración `2026_12_04_000002_create_horarios_table` (día 1–6, horas «HH:MM» como texto para comparar igual en SQLite y MySQL, aula; se borra con la asignación). Modelo `Horario` (scopes `queCruzan`, `delPeriodo`).
   - `App\Services\Academico\HorarioService`: **RA-07** sin cruce del docente ni del aula en el período (los bloques contiguos, 10:00–11:00 y 11:00–12:00, no cruzan), el horario no supera las horas semanales del curso y la carga del docente no pasa el máximo. Aula normalizada en mayúsculas («lab  2» = «LAB 2»). Al cambiar el docente de una asignación se revisa que el nuevo no tenga cruces. Auditoría `agregar_horario` / `quitar_horario`.
   - Pantallas: `/asignaciones/{id}/horario` (bloques del curso, horas del curso y carga del docente, semana del docente con el curso resaltado) y `/horarios` (rejilla semanal por docente, aula o programa y ciclo). Botón de horario en la lista de asignaciones; menú «Horarios». Solo se modifica con la asignación abierta y el período activo.
+- **2026-12-02 · Fase 3.3 — Sílabos.** Commit `4228c93`. 56 pruebas (4 nuevas en `tests/Feature/SilaboTest.php`).
+  - Migración `2026_12_04_000003_create_silabos_table` (uno por asignación), enum `EstadoSilabo` (por revisar / aprobado / observado), modelo `Silabo`.
+  - `App\Services\Academico\SilaboService`: el PDF va al disco privado `local` (`storage/app/private/silabos/<período>/`), con nombre aleatorio; se comprueba la firma `%PDF-` además de la extensión y el tamaño (máx. 10 MB). Reemplazar borra el archivo anterior y vuelve a «Por revisar». Aprobado = el docente ya no lo cambia (el jefe puede observarlo para reabrirlo). Aprobar u observar avisa al docente por correo; auditoría `subir_silabo`, `aprobar_silabo`, `observar_silabo`.
+  - `/silabos`: el docente ve solo sus cursos (**RA-05**) y sube o reemplaza; el jefe filtra por período y estado, abre el PDF, aprueba u observa con motivo. El PDF (`/silabos/{id}/pdf`) solo lo ven la Unidad Académica y el docente del curso; sin caché. Menú «Mis sílabos» (docente) y «Sílabos» (gestión).
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
