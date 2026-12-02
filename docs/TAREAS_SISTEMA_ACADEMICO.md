@@ -63,7 +63,7 @@
 - [x] «Mis cursos» (solo sus asignaciones, RA-05) — commit `1a130b3`
 - [x] Evaluaciones con pesos que suman 100 % (RA-02) — commit `ca6f868`
 - [x] Grilla de calificaciones con guardado por lotes — commit `c154365`
-- [ ] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03)
+- [x] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03) — commit `9df219f`
 - [ ] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF
 
 ### Fase 5 — Recuperación y actas
@@ -139,6 +139,10 @@
   - `App\Services\Academico\CalificacionService::guardarLote()`: recibe toda la planilla `notas[matriculado][evaluación]`, comprueba que estudiantes (vigentes) y evaluaciones sean de ese curso, y en una transacción guarda solo lo que cambió (vacío = borrar). Una entrada de auditoría `guardar_notas` por guardado con el conteo.
   - `NotasRequest`: enteros de 0 a 20; normaliza «08» → «8» (el validador `integer` rechazaba el cero inicial).
   - Pestaña «Notas»: tabla estudiantes × evaluaciones (con su peso), notas menores de 13 en rojo, Enter baja a la fila siguiente, aviso de cambios sin guardar al salir. La gestión y el curso cerrado la ven en solo lectura (RA-05).
+- **2026-12-02 · Fase 4.4 — Sesiones y asistencia.** Commit `9df219f`. 70 pruebas (3 nuevas en `tests/Feature/AsistenciaTest.php`).
+  - Migración `2026_12_05_000003_create_sesiones_asistencias_tables`: `sesiones` (una por fecha y asignación, tema opcional) y `asistencias` (presente / tardanza / falta / falta justificada). Enum `EstadoAsistencia` con sigla y color. El matriculado con asistencia tampoco se retira.
+  - `App\Services\Academico\AsistenciaService`: guarda o corrige la sesión con toda la lista (fecha dentro del período y no futura, sin repetir fecha); `resumen()` por estudiante: P/T/F/J, faltas computables y % sobre las sesiones en que figura. **RA-03**: más de `inasistencia_maxima` (30 %) → DPI; las justificadas no cuentan; nuevo `tardanzas_por_falta` en `config/academico.php` (0 = las tardanzas no suman faltas). Auditoría `registrar_asistencia`, `corregir_asistencia`, `eliminar_sesion`.
+  - Pestaña «Asistencia»: resumen con barra de % (verde, ámbar, rojo) y etiqueta DPI, lista de sesiones con faltas y tardanzas; «Tomar asistencia» con botones P/T/F/J por estudiante y «Todos presentes». RA-05 igual que en notas.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
