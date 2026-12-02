@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict($this->app->runningUnitTests());
 
         // IDs numéricos en las URLs: /docentes/abc responde 404 y no 405.
-        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion', 'horario', 'silabo', 'evaluacion'] as $parametro) {
+        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion', 'horario', 'silabo', 'evaluacion', 'sesion'] as $parametro) {
             Route::pattern($parametro, '[0-9]+');
         }
 

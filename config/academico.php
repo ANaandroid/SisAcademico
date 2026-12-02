@@ -21,6 +21,8 @@ return [
         'nota_maxima' => 20,
         'nota_aprobatoria' => 13,          // RA-01: RVM 049-2022-MINEDU
         'inasistencia_maxima' => 30,       // RA-03: más de este % de faltas → DPI (nota 00)
+        // RA-03: cuántas tardanzas equivalen a una falta (0 = las tardanzas no cuentan como falta).
+        'tardanzas_por_falta' => (int) env('TARDANZAS_POR_FALTA', 0),
         'recuperacion_desde' => (int) env('RECUPERACION_DESDE', 10), // RA-04
         'recuperacion_hasta' => (int) env('RECUPERACION_HASTA', 12),
         'carga_horaria_maxima' => (int) env('CARGA_HORARIA_MAXIMA', 24), // RA-07: horas semanales por docente

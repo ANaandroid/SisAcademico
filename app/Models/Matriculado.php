@@ -39,6 +39,11 @@ class Matriculado extends Model
         return $this->hasMany(Calificacion::class);
     }
 
+    public function asistencias(): HasMany
+    {
+        return $this->hasMany(Asistencia::class);
+    }
+
     public function scopeVigentes(Builder $query): Builder
     {
         return $query->where('vigente', true);

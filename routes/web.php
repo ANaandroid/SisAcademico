@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AsignacionController;
+use App\Http\Controllers\AsistenciaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvanceController;
@@ -49,6 +50,12 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::post('/mis-cursos/{asignacion}/evaluaciones/plantilla', [EvaluacionController::class, 'plantilla'])->name('evaluaciones.plantilla');
     Route::get('/mis-cursos/{asignacion}/notas', [NotaController::class, 'edit'])->name('notas.edit');
     Route::put('/mis-cursos/{asignacion}/notas', [NotaController::class, 'update'])->middleware('throttle:30,1')->name('notas.update');
+    Route::get('/mis-cursos/{asignacion}/asistencia', [AsistenciaController::class, 'index'])->name('asistencia.index');
+    Route::get('/mis-cursos/{asignacion}/asistencia/nueva', [AsistenciaController::class, 'create'])->name('asistencia.create');
+    Route::post('/mis-cursos/{asignacion}/asistencia', [AsistenciaController::class, 'store'])->name('asistencia.store');
+    Route::get('/sesiones/{sesion}/edit', [AsistenciaController::class, 'edit'])->name('asistencia.edit');
+    Route::put('/sesiones/{sesion}', [AsistenciaController::class, 'update'])->name('asistencia.update');
+    Route::delete('/sesiones/{sesion}', [AsistenciaController::class, 'destroy'])->name('asistencia.destroy');
     Route::put('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'update'])->name('evaluaciones.update');
     Route::delete('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'destroy'])->name('evaluaciones.destroy');
 

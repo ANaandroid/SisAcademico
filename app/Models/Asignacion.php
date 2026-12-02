@@ -50,6 +50,11 @@ class Asignacion extends Model
         return $this->hasMany(Evaluacion::class)->orderBy('orden')->orderBy('id');
     }
 
+    public function sesiones(): HasMany
+    {
+        return $this->hasMany(Sesion::class)->orderBy('fecha');
+    }
+
     public function silabo(): HasOne
     {
         return $this->hasOne(Silabo::class);
