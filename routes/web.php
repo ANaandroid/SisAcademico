@@ -2,10 +2,15 @@
 
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CursoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocenteController;
+use App\Http\Controllers\EstudianteController;
 use App\Http\Controllers\IntegracionController;
+use App\Http\Controllers\MatriculadoController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PeriodoController;
+use App\Http\Controllers\ProgramaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +41,13 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::post('/docentes/{docente}/enlace', [DocenteController::class, 'enlace'])->middleware('throttle:10,1')->name('docentes.enlace');
 
         Route::get('/integracion', [IntegracionController::class, 'index'])->name('integracion.index');
+        // Datos académicos: lo importado de Matrícula es de solo lectura; lo local se edita (sin conexión).
+        Route::resource('periodos', PeriodoController::class)->except('show');
+        Route::resource('programas', ProgramaController::class)->except('show');
+        Route::resource('cursos', CursoController::class)->except('show');
+        Route::resource('estudiantes', EstudianteController::class);
+        Route::resource('matriculados', MatriculadoController::class)->only(['index', 'create', 'store', 'destroy']);
+
         Route::post('/integracion/sincronizar', [IntegracionController::class, 'sincronizar'])->middleware('throttle:3,1')->name('integracion.sincronizar');
     });
 

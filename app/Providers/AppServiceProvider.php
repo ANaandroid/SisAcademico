@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict($this->app->runningUnitTests());
 
         // IDs numéricos en las URLs: /docentes/abc responde 404 y no 405.
-        foreach (['docente', 'usuario', 'user'] as $parametro) {
+        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado'] as $parametro) {
             Route::pattern($parametro, '[0-9]+');
         }
 
@@ -91,6 +91,13 @@ class AppServiceProvider extends ServiceProvider
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],
                 ['text' => 'Docentes', 'route' => 'docentes.index', 'icon' => 'bi bi-person-video3', 'can' => 'menu-gestion'],
                 ['text' => 'Sincronizar con Matrícula', 'route' => 'integracion.index', 'icon' => 'bi bi-arrow-repeat', 'can' => 'menu-gestion'],
+
+                ['header' => 'DATOS ACADÉMICOS', 'can' => 'menu-gestion'],
+                ['text' => 'Matriculados por curso', 'route' => 'matriculados.index', 'icon' => 'bi bi-people', 'can' => 'menu-gestion'],
+                ['text' => 'Estudiantes', 'route' => 'estudiantes.index', 'icon' => 'bi bi-person-badge', 'can' => 'menu-gestion'],
+                ['text' => 'Cursos', 'route' => 'cursos.index', 'icon' => 'bi bi-book', 'can' => 'menu-gestion'],
+                ['text' => 'Programas de estudio', 'route' => 'programas.index', 'icon' => 'bi bi-mortarboard', 'can' => 'menu-gestion'],
+                ['text' => 'Períodos lectivos', 'route' => 'periodos.index', 'icon' => 'bi bi-calendar3', 'can' => 'menu-gestion'],
 
                 ['header' => 'ADMINISTRACIÓN', 'can' => 'menu-admin'],
                 ['text' => 'Usuarios y roles', 'route' => 'usuarios.index', 'icon' => 'bi bi-person-gear', 'can' => 'menu-admin'],
