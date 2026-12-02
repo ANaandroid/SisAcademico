@@ -4,14 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\Rol;
 use App\Models\Docente;
+use App\Models\Periodo;
 use App\Models\User;
+use App\Services\Academico\AvanceService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Panel de inicio según el rol. Los indicadores de cursos, sílabos y actas se suman en las fases 3 a 5. */
+/** Panel de inicio según el rol. Para la gestión, los pendientes del período activo (RF-A08). */
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, AvanceService $avanceService): View
     {
         $usuario = $request->user();
 
@@ -19,8 +21,17 @@ class DashboardController extends Controller
             return view('dashboard', ['docente' => $usuario->docente]);
         }
 
+        $periodo = Periodo::activo()->first();
+        $avance = $periodo ? $avanceService->resumen($periodo)['totales'] : null;
+
         return view('dashboard', [
+            'periodo' => $periodo,
             'indicadores' => [
+                ...($avance ? [
+                    ['texto' => "Cursos sin docente ({$periodo->nombre})", 'valor' => $avance['sin_docente'], 'icono' => 'person-x', 'ruta' => route('avance').'#sin-docente'],
+                    ['texto' => 'Sílabos por revisar', 'valor' => $avance['silabo_pendiente'], 'icono' => 'file-earmark-text', 'ruta' => route('silabos.index', ['estado' => 'pendiente'])],
+                    ['texto' => 'Asignaciones con notas sin cerrar', 'valor' => $avance['notas_abiertas'], 'icono' => 'journal-x', 'ruta' => route('avance').'#por-docente'],
+                ] : []),
                 ['texto' => 'Docentes activos', 'valor' => Docente::activos()->count(), 'icono' => 'person-video3', 'ruta' => route('docentes.index', ['estado' => 'activo'])],
                 ['texto' => 'Docentes inactivos', 'valor' => Docente::whereHas('user', fn ($q) => $q->where('estado', false))->count(), 'icono' => 'person-dash', 'ruta' => route('docentes.index', ['estado' => 'inactivo'])],
                 ['texto' => 'Usuarios de gestión', 'valor' => User::where('role', '!=', Rol::DOCENTE->value)->where('estado', true)->count(), 'icono' => 'person-gear', 'ruta' => $usuario->tieneRol(Rol::ADMIN) ? route('usuarios.index') : null],

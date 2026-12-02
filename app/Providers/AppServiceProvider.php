@@ -92,6 +92,7 @@ class AppServiceProvider extends ServiceProvider
                 ['text' => 'Mis sílabos', 'route' => 'silabos.index', 'icon' => 'bi bi-file-earmark-pdf', 'can' => 'menu-docente'],
 
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],
+                ['text' => 'Avance del período', 'route' => 'avance', 'icon' => 'bi bi-graph-up-arrow', 'can' => 'menu-gestion'],
                 ['text' => 'Asignación de cursos', 'route' => 'asignaciones.index', 'icon' => 'bi bi-diagram-3', 'can' => 'menu-gestion', 'active' => ['asignaciones*']],
                 ['text' => 'Horarios', 'route' => 'horarios.index', 'icon' => 'bi bi-calendar-week', 'can' => 'menu-gestion'],
                 ['text' => 'Sílabos', 'route' => 'silabos.index', 'icon' => 'bi bi-file-earmark-pdf', 'can' => 'menu-gestion'],
