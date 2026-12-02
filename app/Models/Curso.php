@@ -24,6 +24,11 @@ class Curso extends Model
         return $this->belongsTo(Programa::class);
     }
 
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(Asignacion::class);
+    }
+
     public function matriculados(): HasMany
     {
         return $this->hasMany(Matriculado::class);

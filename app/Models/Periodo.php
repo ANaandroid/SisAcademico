@@ -19,9 +19,19 @@ class Periodo extends Model
         return ['fecha_inicio' => 'date', 'fecha_fin' => 'date', 'estado' => EstadoPeriodo::class];
     }
 
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(Asignacion::class);
+    }
+
     public function matriculados(): HasMany
     {
         return $this->hasMany(Matriculado::class);
+    }
+
+    public function estaActivo(): bool
+    {
+        return $this->estado === EstadoPeriodo::ACTIVO;
     }
 
     public function scopeActivo(Builder $query): Builder

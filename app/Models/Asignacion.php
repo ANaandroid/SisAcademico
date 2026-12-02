@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoAsignacion;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** RF-A05: curso + sección que dicta un docente en un período. */
+class Asignacion extends Model
+{
+    protected $table = 'asignaciones';
+
+    protected $fillable = ['periodo_id', 'curso_id', 'docente_id', 'seccion', 'estado'];
+
+    protected function casts(): array
+    {
+        return ['estado' => EstadoAsignacion::class];
+    }
+
+    public function periodo(): BelongsTo
+    {
+        return $this->belongsTo(Periodo::class);
+    }
+
+    public function curso(): BelongsTo
+    {
+        return $this->belongsTo(Curso::class);
+    }
+
+    public function docente(): BelongsTo
+    {
+        return $this->belongsTo(Docente::class);
+    }
+
+    /** Estudiantes vigentes del curso en el período (por ahora todas las secciones comparten la lista). */
+    public function matriculados(): Builder
+    {
+        return Matriculado::where('periodo_id', $this->periodo_id)->where('curso_id', $this->curso_id)->vigentes();
+    }
+
+    /** Agrega «matriculados_count» sin consultas N+1 (listados). */
+    public function scopeConMatriculados(Builder $query): Builder
+    {
+        return $query->addSelect(['matriculados_count' => Matriculado::selectRaw('count(*)')
+            ->whereColumn('matriculados.curso_id', 'asignaciones.curso_id')
+            ->whereColumn('matriculados.periodo_id', 'asignaciones.periodo_id')
+            ->where('vigente', true)]);
+    }
+
+    public function estaAbierta(): bool
+    {
+        return $this->estado === EstadoAsignacion::ABIERTA;
+    }
+
+    public function descripcion(): string
+    {
+        return $this->curso->nombre.' · sección '.$this->seccion;
+    }
+}

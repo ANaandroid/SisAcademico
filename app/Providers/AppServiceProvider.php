@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict($this->app->runningUnitTests());
 
         // IDs numéricos en las URLs: /docentes/abc responde 404 y no 405.
-        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado'] as $parametro) {
+        foreach (['docente', 'usuario', 'user', 'periodo', 'programa', 'curso', 'estudiante', 'matriculado', 'asignacion'] as $parametro) {
             Route::pattern($parametro, '[0-9]+');
         }
 
@@ -89,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
                 ['text' => 'Inicio', 'route' => 'dashboard', 'icon' => 'bi bi-speedometer2'],
 
                 ['header' => 'UNIDAD ACADÉMICA', 'can' => 'menu-gestion'],
+                ['text' => 'Asignación de cursos', 'route' => 'asignaciones.index', 'icon' => 'bi bi-diagram-3', 'can' => 'menu-gestion', 'active' => ['asignaciones*']],
                 ['text' => 'Docentes', 'route' => 'docentes.index', 'icon' => 'bi bi-person-video3', 'can' => 'menu-gestion'],
                 ['text' => 'Sincronizar con Matrícula', 'route' => 'integracion.index', 'icon' => 'bi bi-arrow-repeat', 'can' => 'menu-gestion'],
 

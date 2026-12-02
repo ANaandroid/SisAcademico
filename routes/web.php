@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AsignacionController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CursoController;
@@ -39,6 +40,9 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::resource('docentes', DocenteController::class)->except(['show', 'destroy']);
         Route::patch('/docentes/{docente}/estado', [DocenteController::class, 'estado'])->name('docentes.estado');
         Route::post('/docentes/{docente}/enlace', [DocenteController::class, 'enlace'])->middleware('throttle:10,1')->name('docentes.enlace');
+
+        // RF-A05: asignación de cursos a docentes
+        Route::resource('asignaciones', AsignacionController::class)->except('show')->parameters(['asignaciones' => 'asignacion']);
 
         Route::get('/integracion', [IntegracionController::class, 'index'])->name('integracion.index');
         // Datos académicos: lo importado de Matrícula es de solo lectura; lo local se edita (sin conexión).
