@@ -29,4 +29,4 @@ vendor/bin/pint --test
 ```
 
 ## Avance
-Ver `../TAREAS_SISTEMA_ACADEMICO.md` (fases 0 a 6).
+Ver `docs/TAREAS_SISTEMA_ACADEMICO.md` (fases 0 a 6, con bitácora de cada tarea).

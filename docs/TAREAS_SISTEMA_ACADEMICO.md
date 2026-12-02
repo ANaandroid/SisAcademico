@@ -1,0 +1,233 @@
+# Tareas — Sistema Académico integrado con el Sistema de Matrículas
+
+> **Archivo para retomar el trabajo en otra sesión.** Al empezar: leer este archivo, marcar lo hecho y seguir con la primera tarea sin marcar.
+> Plan completo aprobado el 2026-12-02 (copiado abajo, sección «Plan aprobado»).
+> Bitácora de despliegues: `plan-mejoras.md` §19 en adelante. Registro de auditoría: `REGISTRO_AUDITORIA.md`.
+
+## Estado al 2026-12-02 (fin de la Fase 2)
+
+| Fase | Qué | Estado |
+|---|---|---|
+| 0 | API v1 en el Sistema de Matrículas (RF-29, RF-30) | ✅ Hecha en local: commit `1ee5029`, 105 pruebas. ⏳ **Falta**: push a GitHub, subir `despliegue/sismatricula-actualizacion-8.zip` (cron en `plan-mejoras.md` §19), probar `/api/v1/programas` → 401, tag `v1.5` |
+| 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. Falta crear el repo en GitHub (cuando el usuario lo pida) |
+| 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
+| 3 | Asignación de cursos, horarios y sílabos | ⏭️ Siguiente |
+| 4 | Docente: evaluaciones, calificaciones y asistencia | ⬜ Pendiente |
+| 5 | Recuperación, actas y envío a Matrícula | ⬜ Pendiente |
+| 6 | Reportes, documentación, despliegue | ⬜ Pendiente |
+
+## Lista de tareas
+
+### Fase 0 — API en Matrícula
+- [x] Sanctum + `ClienteApi` (tokens con habilidades `catalogos:leer`, `actas:enviar`)
+- [x] `GET /api/v1/programas`, `/cursos`, `/periodos`, `/periodos/{id}/matriculados`
+- [x] `POST /api/v1/actas` (todo o nada, idempotente, 409, `NotaService`)
+- [x] `notas.origen` / `acta_codigo`, aviso de cursos sin notas al cerrar período
+- [x] Comando `integracion:token`, `docs/API.md`, 12 pruebas nuevas
+- [ ] `git push` del commit `1ee5029`
+- [ ] Usuario sube la actualización 8 y prueba → tag `v1.5`
+
+### Fase 1 — Base del Sistema Académico ✅ (commit `1d0ebf4`)
+- [x] Proyecto Laravel 12 en `sistema-academico/` (repo git propio; local con SQLite `database/database.sqlite`, pruebas en SQLite en memoria; en producción MySQL `bd_academico`)
+- [x] AdminLTE 4 + diseño del IESTP (`iestp.css`, `iestp.js`, escudo, modo oscuro) copiado de Matrícula
+- [x] Patrones copiados: `AuditoriaService`, `ReglaNegocioException`, `RoleMiddleware`, `EnsureUserIsActive`, `SecurityHeaders`, `EnumValues`, `SesionService`, menú por gates, política de contraseñas, bloqueo por cuenta+IP
+- [x] Roles `admin`, `jefe_academico`, `docente`; login, recuperar/cambiar contraseña, perfil, aviso de privacidad propio
+- [x] CRUD de usuarios (admin; no crea cuentas docentes) y de docentes (`DocenteService`: crea usuario docente + correo «Crear mi contraseña»; editar, activar/desactivar, reenviar enlace)
+- [x] Auditoría, comando `academico:admin {email}`, seeder demo (clave `Academico2026`), `config/academico.php` con reglas RA
+- [x] 21 pruebas + Pint + primer commit. Capturas de revisión en el scratchpad (no se guardan)
+- [ ] (Opcional) Crear repo en GitHub y hacer push
+
+### Fase 2 — Integración ✅ (commits `4cb25c1`, `c0fe1d6`, `0da7c3c`)
+- [x] `config/academico.php` (URL y token de Matrícula, reglas RA configurables) — hecho en Fase 1
+- [x] `MatriculaApiClient` (`Http::withToken()->retry()->timeout()`) — commit `4cb25c1`
+- [x] Tablas réplica con `ref_id`, `origen` (matricula|local), `sincronizado_en`: programas, cursos, periodos, estudiantes, matriculados — commit `4cb25c1`
+- [x] Comando `academico:sincronizar` + botón + programación diaria; resumen de cambios — commit `c0fe1d6`
+- [x] Pantallas de estudiantes, cursos y períodos (solo lectura si vienen de Matrícula; CRUD si son locales) — commit `0da7c3c`; también programas, matriculados por curso y matrícula local
+
+### Fase 3 — Asignación de cursos
+- [ ] Formulario período → programa → ciclo → curso → docente + sección (RA-08)
+- [ ] Horarios con validación de cruces de docente y aula, carga horaria máxima (RA-07)
+- [ ] Sílabo en PDF (docente sube; jefe aprueba u observa)
+- [ ] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar)
+
+### Fase 4 — Docente
+- [ ] «Mis cursos» (solo sus asignaciones, RA-05)
+- [ ] Evaluaciones con pesos que suman 100 % (RA-02)
+- [ ] Grilla de calificaciones con guardado por lotes
+- [ ] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03)
+- [ ] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF
+
+### Fase 5 — Recuperación y actas
+- [ ] Recuperación (rango configurable, por defecto 10–12; RA-04)
+- [ ] Cierre de notas → acta PDF → aprobación del jefe → envío (`EnvioActaService`, idempotente, reintento) (RA-06)
+- [ ] Acta rectificatoria (solo jefe, con motivo)
+- [ ] Crear token en Matrícula con `php artisan integracion:token` al desplegar
+
+### Fase 6 — Reportes y entrega
+- [ ] Consolidado de notas, carga docente, asistencia (PDF y CSV)
+- [ ] README, `docs/DESPLIEGUE.md`, Pint, pruebas, capturas
+- [ ] Desplegar en subdominio (p. ej. `academico.navussync.com`), tag `v1.0`
+- [ ] Actualizar `REGISTRO_AUDITORIA.md`
+
+## Bitácora (una entrada por tarea terminada)
+
+- **2026-12-02 · Fase 0** — API v1 en Matrícula. Commit `1ee5029` (sistema-matriculas). 105 pruebas. Zip `despliegue/sismatricula-actualizacion-8.zip`. Detalle en `plan-mejoras.md` §19.
+- **2026-12-02 · Fase 1** — Base del Sistema Académico. Commit `1d0ebf4` (sistema-academico). 21 pruebas. Login, roles, docentes, usuarios, auditoría, `academico:admin`, seeder demo.
+
+- **2026-12-02 · Fase 2.1 — Tablas réplica y cliente de la API.** Commit `4cb25c1`. 27 pruebas (6 nuevas).
+  - Migración `2026_12_03_000001_create_catalogos_tables`: `programas`, `periodos`, `cursos`, `estudiantes`, `matriculados` (con `vigente`), `sincronizaciones`. Cada réplica tiene `ref_id` único, `origen` y `sincronizado_en`.
+  - Modelos con el trait `App\Models\Concerns\EsReplica` (`esDeMatricula()`, scope `locales`). Enums `OrigenDato`, `EstadoPeriodo`, `EstadoEstudiante`, `TipoMatriculado`.
+  - `App\Services\Integracion\MatriculaApiClient`: programas, cursos, periodos, matriculados (todas las páginas) y `enviarActa` (para la Fase 5). Reintenta 3 veces solo cortes y errores 5xx; mensajes en español para 401/403/429/sin configurar (`MatriculaApiException`).
+  - Pruebas: `tests/Feature/MatriculaApiClientTest.php`.
+
+- **2026-12-02 · Fase 2.2 — Sincronización.** Commit `c0fe1d6`. 35 pruebas (8 nuevas en `tests/Feature/SincronizacionTest.php`).
+  - `App\Services\Integracion\SincronizacionService`: descarga programas, períodos, cursos y matriculados del período activo (o `--periodo=2026-1`) y escribe todo en una transacción. Empareja por `ref_id`; si no hay, **adopta** el registro local equivalente (mismo nombre / DNI / programa+ciclo+curso). Matriculados que ya no figuran → `vigente = false` (no se borran). Candado `Cache::lock` contra dos sincronizaciones a la vez. Cada ejecución queda en `sincronizaciones` y en la auditoría (`sincronizar` / `sincronizar_error`).
+  - Comando `academico:sincronizar` y programación diaria a las 05:30 (`routes/console.php`; en el hosting hace falta el cron de `schedule:run`).
+  - Pantalla **Sincronizar con Matrícula** (`/integracion`, Administrador y Jefe): estado de la conexión, botón «Sincronizar ahora» y historial.
+  - Prueba real en local contra la API de Matrícula (base demo): 5 programas, 3 períodos, 180 cursos, 8 matriculados; la segunda pasada no cambió nada. El token de prueba solo existe en la base demo del scratchpad.
+
+- **2026-12-02 · Fase 2.3 — Pantallas de datos académicos.** Commit `0da7c3c`. 40 pruebas (5 nuevas en `tests/Feature/DatosAcademicosTest.php`).
+  - Controladores `PeriodoController`, `ProgramaController`, `CursoController`, `EstudianteController`, `MatriculadoController`, con sus FormRequests. Rutas solo para Administrador y Jefe. Menú «Datos académicos».
+  - Regla: lo que viene de Matrícula se ve con la etiqueta «Matrícula» y «Solo lectura»; editarlo o borrarlo da 403 (`Controller::soloLocal`). Lo local tiene CRUD con auditoría; no se borra si tiene dependencias.
+  - **Matrícula local** (`/matriculados/create`): solo en períodos locales y con cursos del programa del estudiante; los ciclos anteriores se marcan como repitencia; repetir no duplica. Se puede retirar solo lo local.
+  - Solo un período activo a la vez; nombre con formato `2027-1`.
+  - Componentes `x-origen`, `x-acciones-local`, `x-aviso-replica`. Revisión visual con capturas: se agrupó el selector de cursos por programa porque el nombre largo del programa tapaba el curso.
+- **Fin de la Fase 2.** Pendiente al desplegar: poner `MATRICULA_API_URL` y `MATRICULA_API_TOKEN` en el `.env` del Académico y el cron de `schedule:run`.
+
+## Decisiones ya tomadas (no volver a preguntar)
+- Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
+- **Matrícula es el dueño** de programas, cursos, períodos, estudiantes y matrículas; el Académico los importa y solo tiene formularios propios para trabajar sin conexión.
+- Alcance extra: **registro de evaluación ponderado, asistencia, recuperación y actas, sílabo y horarios**.
+- Cada fase en commits separados, con pruebas en verde, y se confirma con el usuario antes de la siguiente.
+- **Registrar cada tarea al terminarla** en la bitácora de este archivo (pedido del usuario, 2026-12-02).
+- Matrícula local solo en períodos locales: en períodos del Sistema de Matrículas se matricula allá y llega al sincronizar (así las actas de la Fase 5 solo llevan estudiantes que Matrícula conoce).
+
+---
+
+## Plan aprobado
+
+### Plan: Sistema Académico (docentes, asignación de cursos y notas) integrado con el Sistema de Matrículas
+
+#### Context
+
+Para otro curso, el usuario debe hacer un sistema con: registro de docentes, estudiantes, cursos y período lectivo; un formulario para asignar cursos a los docentes; que cada docente suba las notas de sus cursos; y matrícula. Pidió revisar si eso basta y que se integre con el Sistema de Matrículas (v1.4, en producción).
+
+**Diagnóstico de lo pedido por el curso:** es una buena base, pero le faltan piezas que exigen la normativa y los reglamentos de los IESTP:
+- **Normativa nacional (RVM 049-2022-MINEDU, Lineamientos Académicos Generales):** escala vigesimal, **nota mínima aprobatoria 13**; la evaluación ordinaria puede incluir **recuperación** según el reglamento interno; un módulo se aprueba solo si aprueba todas sus unidades didácticas.
+- **Reglamentos de IESTP (práctica común, no norma nacional):** **más del 30 % de inasistencias = desaprobado por inasistencia (DPI, nota 00)**; fracción ≥ 0,5 a favor del estudiante; documentos oficiales: registro de evaluación y asistencia, **acta de evaluación** y **acta de recuperación**; el docente sube su **sílabo**.
+- **Falta de integración:** sin ella, estudiantes, cursos y matrículas se registrarían dos veces.
+
+**Hoy en Matrícula** no existe rol docente, ni asignación docente-curso, ni API. Las notas las registra Secretaría una por una con `NotaService::registrar()` (`sistema-matriculas/app/Services/NotaService.php`), que también aplica RB-11 (5 desaprobados pendientes → retirado). Esas notas alimentan la ficha de notas y la repitencia.
+
+**Decisiones del usuario (2026-12-02):**
+- **Proyecto aparte** con su propia BD, integrado por **API con token**.
+- **Matrícula es el dueño** de estudiantes, cursos, períodos y matrículas. El académico los importa y tiene formularios propios solo para funcionar sin conexión.
+- **Alcance extra:** registro de evaluación ponderado, asistencia, recuperación y actas, sílabo y horarios.
+
+#### Arquitectura
+
+```
+Sistema de Matrículas (v1.5)                Sistema Académico (nuevo, v1.0)
+ dueño de: programas, cursos,        API      dueño de: docentes, asignaciones, horarios,
+ períodos, estudiantes, matrículas  <────>    sílabos, evaluación, asistencia, actas
+ GET  /api/v1/...  (catálogos y matriculados) ──►  sincronización (comando + botón)
+ POST /api/v1/actas (notas finales)  ◄──  envío del acta aprobada
+     └─► NotaService::registrar() → ficha de notas, repitencia, RB-11
+```
+
+- Nuevo proyecto `ULTIMO PROYECTO/sistema-academico/`, con el mismo stack: Laravel 12, PHP 8.3, MySQL (`bd_academico`), AdminLTE 4 vía Composer, Blade, laravel-dompdf, PHPUnit con SQLite en memoria y Pint.
+- Despliegue en un subdominio, p. ej. `academico.navussync.com`, en el mismo hosting Webuzo.
+- **Seguridad de la API:**
+  - Laravel Sanctum en Matrícula, con un usuario técnico `integracion` y un token con habilidades (`catalogos:leer`, `actas:enviar`).
+  - HTTPS obligatorio, `throttle` y registro en `auditoria`.
+  - **Minimización de datos (Ley 29733):** solo DNI, nombres, apellidos, programa y ciclo. Ni correo ni teléfono.
+
+#### Fase 0 — API en el Sistema de Matrículas (actualización 8)
+
+1. `php artisan install:api` (Sanctum + `routes/api.php`). Comando `integracion:token` que crea el usuario técnico y muestra el token una sola vez.
+2. Endpoints de solo lectura en `app/Http/Controllers/Api/V1/`, con API Resources:
+   - `GET /api/v1/programas`
+   - `GET /api/v1/cursos?programa_id=&ciclo=`
+   - `GET /api/v1/periodos`
+   - `GET /api/v1/periodos/{periodo}/matriculados?curso_id=`: estudiantes con matrícula **confirmada** y detalle activo; incluye `tipo` (regular o repitencia).
+3. `POST /api/v1/actas` → nuevo `ActaService` en Matrícula:
+   - Recibe `{codigo, periodo_id, curso_id, tipo, notas:[{dni, nota}]}`.
+   - Valida que el período no esté cerrado y que cada estudiante tenga `matricula_detalle` activo en ese curso y período.
+   - En una transacción llama a `NotaService::registrar()` por cada estudiante, así se reutilizan RB-11, la auditoría y la ficha de notas.
+   - Es **idempotente** por `codigo`: si se reenvía no duplica.
+   - Responde el resultado por estudiante.
+4. Migración en `notas`: `origen` (manual|academico) y `acta_codigo` nullable. En la ficha de estudiante de Secretaría se ve «Nota enviada por acta …».
+5. `PeriodoService::vistaPreviaCierre()` (`app/Services/PeriodoService.php`) advierte de los cursos con matriculados sin acta recibida. Solo advierte, no bloquea.
+6. Pruebas Feature: un token sin habilidad da 403; sin token, 401; matriculados solo confirmados; acta idempotente; un estudiante no matriculado se rechaza; un acta con 5 desaprobados dispara RB-11.
+
+#### Fases 1 a 6 — Sistema Académico
+
+**Modelo de datos (resumen):**
+- `users`: roles `admin`, `jefe_academico` (Secretaría o Unidad Académica) y `docente`.
+- `docentes`: user_id, dni, nombres, apellidos, especialidad, condición (nombrado/contratado), teléfono, estado.
+- **Réplicas** con `ref_id` de Matrícula, `origen` (matricula|local) y `sincronizado_en`: `programas`, `cursos` (unidades didácticas: ciclo, créditos, horas), `periodos`, `estudiantes`, `matriculados` (estudiante, curso, período, tipo).
+- `asignaciones`: periodo, curso, docente, sección (A por defecto), estado (abierta → cerrada → aprobada → enviada); único (periodo, curso, sección).
+- `horarios`: asignación, día, hora_inicio, hora_fin, aula.
+- `silabos`: asignación, archivo PDF privado, estado (pendiente/aprobado/observado), observación.
+- Evaluación y asistencia:
+  - `evaluaciones` (criterio o indicador de logro, peso %) y `calificaciones` (evaluación, estudiante, nota 0–20).
+  - `sesiones` (fecha, tema) y `asistencias` (presente/tardanza/falta/justificada).
+- `resultados`: promedio, % de inasistencia, recuperación, nota final, condición (aprobado/desaprobado/DPI).
+- `actas`: código, tipo (regular/recuperación/rectificatoria), estado, PDF, `enviada_en`, respuesta de la API.
+- `auditoria`.
+
+**Reglas académicas (RA)**, configurables en `config/academico.php` porque varias dependen del reglamento interno:
+- RA-01: escala 0–20; aprobado ≥ 13 (RVM 049-2022); la nota final se redondea a entero y ≥ 0,5 sube.
+- RA-02: los pesos de las evaluaciones de una asignación suman 100 %.
+- RA-03: más del 30 % de inasistencias (las justificadas no cuentan) → DPI, nota 00, sin recuperación.
+- RA-04: recuperación solo para desaprobados con promedio dentro del rango configurable (por defecto 10–12); la nota de recuperación se registra en el acta de recuperación.
+- RA-05: el docente solo ve y edita sus asignaciones, mientras la asignación esté abierta y el período activo.
+- RA-06: flujo del acta.
+  1. El docente cierra las notas y se genera el acta en borrador (PDF).
+  2. El jefe académico la aprueba u observa.
+  3. Si la aprueba, se envía a Matrícula.
+  4. Una corrección posterior solo la hace el jefe, con motivo, mediante un acta rectificatoria que se reenvía.
+- RA-07: un docente no tiene cruces de horario, un aula tampoco, y la carga horaria semanal tiene un máximo configurable.
+- RA-08: solo se asignan cursos del período activo; el docente debe estar activo.
+
+**Fases:**
+1. **Base:** crear el proyecto.
+   - Copiar los patrones de Matrícula: `AuditoriaService`, `ReglaNegocioException`, `RoleMiddleware`, `EnsureUserIsActive`, `SecurityHeaders`, el trait `EnumValues`, el layout `layouts/panel.blade.php` con `public/css/iestp.css`, `public/js/iestp.js` y el modo oscuro, el menú por gates de `AppServiceProvider` y la política de contraseñas.
+   - Login, usuarios y CRUD de docentes (crea el usuario con rol docente y envía el enlace para crear la contraseña).
+2. **Integración e importación:**
+   - `MatriculaApiClient` (`Http::withToken()->retry()->timeout()`) y el comando `academico:sincronizar` (más un botón y una programación diaria): hace upsert por `ref_id`, es idempotente y muestra un resumen.
+   - Pantallas de estudiantes, cursos y períodos: solo lectura si vienen de Matrícula; CRUD si son locales (modo sin conexión).
+3. **Asignación de cursos:** formulario período → programa → ciclo → curso → docente + sección.
+   - Horarios con validación de cruces y carga horaria.
+   - El docente sube su sílabo en PDF y el jefe lo aprueba u observa.
+   - Panel «Avance»: cursos sin docente, sílabos pendientes, notas sin cerrar.
+4. **Docente:** «Mis cursos».
+   - Configurar evaluaciones con sus pesos.
+   - Grilla de calificaciones por estudiante, editable y con guardado por lotes.
+   - Asistencia por sesión.
+   - `CalculoNotasService` calcula promedio, DPI y condición.
+   - Registro auxiliar en PDF.
+5. **Recuperación y actas:** registrar la recuperación; cerrar notas → `ActaService` genera el PDF (código, firma del docente y visto bueno del jefe) → aprobación → `EnvioActaService` llama a `POST /api/v1/actas`.
+   - El envío es idempotente, con reintento si Matrícula no responde.
+   - El estado queda visible en el acta.
+6. **Reportes y entrega:** consolidado de notas por curso y período, carga docente, asistencia por curso (PDF y CSV); README, `docs/DESPLIEGUE.md`, Pint, pruebas, despliegue y registro en `REGISTRO_AUDITORIA.md`.
+
+#### Verificación
+
+- **Matrícula:** `php artisan test`. Deben seguir pasando las 93 pruebas actuales más las nuevas de la API.
+- **Académico:** pruebas Unit del `CalculoNotasService` (pesos, redondeo 12,5 → 13, DPI con 31 %, rango de recuperación) y pruebas Feature:
+  - un docente no ve cursos ajenos (403);
+  - cruce de horario rechazado;
+  - el flujo del acta respeta sus estados;
+  - el envío usa `Http::fake()` y es idempotente.
+- **Extremo a extremo en local:** con `DemoSeeder`, Matrícula en `:8000` y Académico en `:8001`.
+  1. Sincronizar.
+  2. Asignar un curso a un docente.
+  3. El docente registra evaluaciones, asistencia y notas.
+  4. Cerrar y aprobar el acta, y enviarla.
+  5. En Matrícula, comprobar la nota en la ficha del estudiante con origen «académico», la ficha de notas en PDF y RB-11. Reenviar el acta no la duplica.
+- Capturas con el script de Chrome headless usado en esta sesión, para el informe del otro curso.
+
+#### Entregables y orden
+
+Fase 0 (Matrícula, actualización 8 con tag `v1.5`) → Fases 1 a 6 (Académico, tag `v1.0`). Cada fase se hace en commits separados con pruebas en verde y se confirma con el usuario antes de pasar a la siguiente, como en el proyecto de matrícula.
