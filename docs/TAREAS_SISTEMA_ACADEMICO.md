@@ -8,12 +8,12 @@
 ## Cómo retomar (próxima sesión)
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
-2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (58 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. Seguir con la **Fase 4**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
+2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
+3. Seguir con la **Fase 5**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
-## Estado al 2026-12-02 (fin de la Fase 3)
+## Estado al 2026-12-02 (fin de la Fase 4)
 
 | Fase | Qué | Estado |
 |---|---|---|
@@ -21,8 +21,8 @@
 | 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. En GitHub: `ANaandroid/SisAcademico` (privado) |
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
 | 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
-| 4 | Docente: evaluaciones, calificaciones y asistencia | 🔄 En curso |
-| 5 | Recuperación, actas y envío a Matrícula | ⬜ Pendiente |
+| 4 | Docente: evaluaciones, calificaciones y asistencia | ✅ Hecha: commits `1a130b3`, `ca6f868`, `c154365`, `9df219f`, `4850f0d`; 78 pruebas |
+| 5 | Recuperación, actas y envío a Matrícula | ⏭️ Siguiente |
 | 6 | Reportes, documentación, despliegue | ⬜ Pendiente |
 
 ## Lista de tareas
@@ -59,12 +59,12 @@
 - [x] Sílabo en PDF (docente sube; jefe aprueba u observa) — commit `4228c93`
 - [x] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar) — commit `fd16082`
 
-### Fase 4 — Docente
+### Fase 4 — Docente ✅
 - [x] «Mis cursos» (solo sus asignaciones, RA-05) — commit `1a130b3`
 - [x] Evaluaciones con pesos que suman 100 % (RA-02) — commit `ca6f868`
 - [x] Grilla de calificaciones con guardado por lotes — commit `c154365`
 - [x] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03) — commit `9df219f`
-- [ ] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF
+- [x] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF — commit `4850f0d`
 
 ### Fase 5 — Recuperación y actas
 - [ ] Recuperación (rango configurable, por defecto 10–12; RA-04)
@@ -143,6 +143,11 @@
   - Migración `2026_12_05_000003_create_sesiones_asistencias_tables`: `sesiones` (una por fecha y asignación, tema opcional) y `asistencias` (presente / tardanza / falta / falta justificada). Enum `EstadoAsistencia` con sigla y color. El matriculado con asistencia tampoco se retira.
   - `App\Services\Academico\AsistenciaService`: guarda o corrige la sesión con toda la lista (fecha dentro del período y no futura, sin repetir fecha); `resumen()` por estudiante: P/T/F/J, faltas computables y % sobre las sesiones en que figura. **RA-03**: más de `inasistencia_maxima` (30 %) → DPI; las justificadas no cuentan; nuevo `tardanzas_por_falta` en `config/academico.php` (0 = las tardanzas no suman faltas). Auditoría `registrar_asistencia`, `corregir_asistencia`, `eliminar_sesion`.
   - Pestaña «Asistencia»: resumen con barra de % (verde, ámbar, rojo) y etiqueta DPI, lista de sesiones con faltas y tardanzas; «Tomar asistencia» con botones P/T/F/J por estudiante y «Todos presentes». RA-05 igual que en notas.
+- **2026-12-02 · Fase 4.5 — Cálculo de notas y registro auxiliar.** Commit `4850f0d`. 78 pruebas (5 unitarias en `tests/Unit/CalculoNotasServiceTest.php` y 3 en `tests/Feature/RegistroAuxiliarTest.php`).
+  - `App\Services\Academico\CalculoNotasService`: `resultado()` es puro (sin BD) y `calcular()` reúne notas y asistencia del curso. Promedio ponderado en enteros (centésimos) para evitar errores de coma flotante. **RA-01**: nota final entera, la fracción ≥ 0,5 sube (12,5 → 13; 12,49 → 12); aprobado desde 13. **RA-02**: sin pesos al 100 % o con notas faltantes → «Pendiente». **RA-03**: más del 30 % → DPI, nota 00, sin recuperación (aunque falten notas; justo el 30 % no es DPI). **RA-04**: marca «puede recuperar» si la nota final está entre 10 y 12 (configurable). Devuelve `ResultadoNota`; enum `CondicionNota` (pendiente / aprobado / desaprobado / DPI).
+  - La grilla de notas muestra promedio, nota final (en rojo si < 13), condición, «faltan N» y «puede recuperar».
+  - Registro auxiliar de evaluación y asistencia en PDF (`/mis-cursos/{id}/registro.pdf`, A4 horizontal): datos del curso, notas por evaluación, A/F/J y % de inasistencia, promedio, nota final, condición, leyenda, reglas, resumen y firma del docente. Fuente en subconjunto: 880 KB → 27 KB. Lo ven el docente y la gestión; auditoría `descargar_registro`.
+- **Fin de la Fase 4.** Las pestañas del registro del curso quedan completas (Estudiantes, Evaluaciones, Notas, Asistencia + PDF).
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
