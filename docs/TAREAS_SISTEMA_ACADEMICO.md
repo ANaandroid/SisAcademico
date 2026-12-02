@@ -61,7 +61,7 @@
 
 ### Fase 4 — Docente
 - [x] «Mis cursos» (solo sus asignaciones, RA-05) — commit `1a130b3`
-- [ ] Evaluaciones con pesos que suman 100 % (RA-02)
+- [x] Evaluaciones con pesos que suman 100 % (RA-02) — commit `ca6f868`
 - [ ] Grilla de calificaciones con guardado por lotes
 - [ ] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03)
 - [ ] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF
@@ -130,6 +130,10 @@
   - `/mis-cursos` (docente): tarjetas de sus cursos con estudiantes, horario y estado del sílabo; selector de período si tiene varios. El inicio del docente muestra los mismos cursos del período activo.
   - `/mis-cursos/{id}` («Registro del curso»): cabecera con curso, docente, horario y estado, pestañas (se completan en 4.2–4.4) y lista de estudiantes vigentes por apellidos (`Asignacion::estudiantes()`), con la marca de repitencia. La gestión lo abre desde «Asignación de cursos» en solo lectura.
   - Corrección: `Asignacion` tiene `$attributes` (sección A, estado abierta) para que el modelo recién creado no quede con estado nulo.
+- **2026-12-02 · Fase 4.2 — Evaluaciones.** Commit `ca6f868`. 64 pruebas (3 nuevas en `tests/Feature/EvaluacionTest.php`).
+  - Migración `2026_12_05_000001_create_evaluaciones_table` (nombre, peso entero 1–100 %, orden, fecha opcional; se borran con la asignación). Modelo `Evaluacion`.
+  - `App\Services\Academico\EvaluacionService`: **RA-02** los pesos nunca pasan de 100 % (el mensaje dice cuánto queda disponible); hasta 12 evaluaciones; plantilla «Prácticas 30 % · Trabajo o proyecto 30 % · Evaluación final 40 %» si el curso no tiene ninguna. Borrar una evaluación borra sus notas (se avisa antes). Auditoría `crear_evaluacion`, `actualizar_evaluacion` (con el cambio de peso), `eliminar_evaluacion`. Nombres sin repetir, sin distinguir mayúsculas (igual en SQLite y MySQL).
+  - Pestaña «Evaluaciones» del registro del curso: edición en la misma tabla, fila para agregar con el peso que falta, aviso verde si suman 100 % y amarillo si no (para cerrar notas hará falta 100 %). Todo con la `AsignacionPolicy` (RA-05): otro docente 403, la gestión solo lee.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
