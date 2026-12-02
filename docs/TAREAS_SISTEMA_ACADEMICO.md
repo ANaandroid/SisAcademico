@@ -54,7 +54,7 @@
 - [x] Pantallas de estudiantes, cursos y períodos (solo lectura si vienen de Matrícula; CRUD si son locales) — commit `0da7c3c`; también programas, matriculados por curso y matrícula local
 
 ### Fase 3 — Asignación de cursos
-- [ ] Formulario período → programa → ciclo → curso → docente + sección (RA-08)
+- [x] Formulario período → programa → ciclo → curso → docente + sección (RA-08) — commit `e8c266b`
 - [ ] Horarios con validación de cruces de docente y aula, carga horaria máxima (RA-07)
 - [ ] Sílabo en PDF (docente sube; jefe aprueba u observa)
 - [ ] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar)
@@ -106,6 +106,12 @@
 - **2026-12-02 · Subida a GitHub.** `SisMatricula`: push de `1ee5029` (API v1). Nuevo repo **privado** `ANaandroid/SisAcademico` con todo lo de las fases 1 y 2 (commits `1d0ebf4` … `0da7c3c`) y esta lista movida a `docs/` (commit `6bd842d`). Sin `.env`, sin base de datos y sin `vendor/` en el repo.
 
 - **2026-12-02 · Cierre de la sesión.** Todo guardado: bitácora y «Cómo retomar» en este archivo, `REGISTRO_AUDITORIA.md` §12 (raíz y `sistema-matriculas/docs/`), `plan-mejoras.md` §19 y memoria del asistente. Repos `SisMatricula` y `SisAcademico` al día en GitHub.
+
+- **2026-12-02 · Fase 3.1 — Asignación de cursos.** Commit `e8c266b`. 46 pruebas (6 nuevas en `tests/Feature/AsignacionTest.php`).
+  - Migración `2026_12_04_000001_create_asignaciones_table` (único período+curso+sección), enum `EstadoAsignacion` (abierta → notas cerradas → acta aprobada → enviada), modelo `Asignacion` (scope `conMatriculados` sin N+1).
+  - `App\Services\Academico\AsignacionService`: asignar, cambiar docente/sección, eliminar; todo con auditoría (`asignar_curso`, `actualizar_asignacion`, `eliminar_asignacion`).
+  - Reglas: **RA-08** solo período activo, docente activo y curso activo; **RA-07** la carga se controla ya al asignar (suma de las horas semanales de sus cursos ≤ `carga_horaria_maxima`, 24 h por defecto); sección A–D sin repetir; cambiar o quitar solo si la asignación está abierta.
+  - Pantallas `/asignaciones` (filtro por período, programa y docente; aviso de cursos con estudiantes sin docente) y `/asignaciones/create` (período activo → programa → ciclo → tabla de cursos del ciclo con su docente + formulario curso, docente con «horas/máximo», sección). Menú «Asignación de cursos». Revisión con capturas (script CDP en el scratchpad).
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
