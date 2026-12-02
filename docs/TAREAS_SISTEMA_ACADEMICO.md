@@ -2,14 +2,15 @@
 
 > **Archivo para retomar el trabajo en otra sesión.** Al empezar: leer este archivo, marcar lo hecho y seguir con la primera tarea sin marcar.
 > Plan completo aprobado el 2026-12-02 (copiado abajo, sección «Plan aprobado»).
+> Ubicación: `sistema-academico/docs/TAREAS_SISTEMA_ACADEMICO.md` (en el repo privado `ANaandroid/SisAcademico`); en la carpeta raíz hay un enlace con el mismo nombre.
 > Bitácora de despliegues: `plan-mejoras.md` §19 en adelante. Registro de auditoría: `REGISTRO_AUDITORIA.md`.
 
 ## Estado al 2026-12-02 (fin de la Fase 2)
 
 | Fase | Qué | Estado |
 |---|---|---|
-| 0 | API v1 en el Sistema de Matrículas (RF-29, RF-30) | ✅ Hecha en local: commit `1ee5029`, 105 pruebas. ⏳ **Falta**: push a GitHub, subir `despliegue/sismatricula-actualizacion-8.zip` (cron en `plan-mejoras.md` §19), probar `/api/v1/programas` → 401, tag `v1.5` |
-| 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. Falta crear el repo en GitHub (cuando el usuario lo pida) |
+| 0 | API v1 en el Sistema de Matrículas (RF-29, RF-30) | ✅ Hecha en local: commit `1ee5029`, 105 pruebas. ⏳ **Falta**: subir `despliegue/sismatricula-actualizacion-8.zip` (cron en `plan-mejoras.md` §19), probar `/api/v1/programas` → 401, tag `v1.5` |
+| 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. En GitHub: `ANaandroid/SisAcademico` (privado) |
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
 | 3 | Asignación de cursos, horarios y sílabos | ⏭️ Siguiente |
 | 4 | Docente: evaluaciones, calificaciones y asistencia | ⬜ Pendiente |
@@ -24,7 +25,7 @@
 - [x] `POST /api/v1/actas` (todo o nada, idempotente, 409, `NotaService`)
 - [x] `notas.origen` / `acta_codigo`, aviso de cursos sin notas al cerrar período
 - [x] Comando `integracion:token`, `docs/API.md`, 12 pruebas nuevas
-- [ ] `git push` del commit `1ee5029`
+- [x] `git push` del commit `1ee5029` (2026-12-02)
 - [ ] Usuario sube la actualización 8 y prueba → tag `v1.5`
 
 ### Fase 1 — Base del Sistema Académico ✅ (commit `1d0ebf4`)
@@ -35,7 +36,7 @@
 - [x] CRUD de usuarios (admin; no crea cuentas docentes) y de docentes (`DocenteService`: crea usuario docente + correo «Crear mi contraseña»; editar, activar/desactivar, reenviar enlace)
 - [x] Auditoría, comando `academico:admin {email}`, seeder demo (clave `Academico2026`), `config/academico.php` con reglas RA
 - [x] 21 pruebas + Pint + primer commit. Capturas de revisión en el scratchpad (no se guardan)
-- [ ] (Opcional) Crear repo en GitHub y hacer push
+- [x] Crear repo en GitHub y hacer push → `ANaandroid/SisAcademico` (privado)
 
 ### Fase 2 — Integración ✅ (commits `4cb25c1`, `c0fe1d6`, `0da7c3c`)
 - [x] `config/academico.php` (URL y token de Matrícula, reglas RA configurables) — hecho en Fase 1
@@ -93,6 +94,8 @@
   - Solo un período activo a la vez; nombre con formato `2027-1`.
   - Componentes `x-origen`, `x-acciones-local`, `x-aviso-replica`. Revisión visual con capturas: se agrupó el selector de cursos por programa porque el nombre largo del programa tapaba el curso.
 - **Fin de la Fase 2.** Pendiente al desplegar: poner `MATRICULA_API_URL` y `MATRICULA_API_TOKEN` en el `.env` del Académico y el cron de `schedule:run`.
+
+- **2026-12-02 · Subida a GitHub.** `SisMatricula`: push de `1ee5029` (API v1). Nuevo repo **privado** `ANaandroid/SisAcademico` con todo lo de las fases 1 y 2 (commits `1d0ebf4` … `0da7c3c`) y esta lista movida a `docs/` (commit `6bd842d`). Sin `.env`, sin base de datos y sin `vendor/` en el repo.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
