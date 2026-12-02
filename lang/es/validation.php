@@ -1,0 +1,33 @@
+<?php
+
+return [
+    'accepted' => 'El campo :attribute debe ser aceptado.',
+    'after' => 'El campo :attribute debe ser una fecha posterior a :date.',
+    'after_or_equal' => 'El campo :attribute debe ser una fecha posterior o igual a :date.',
+    'array' => 'El campo :attribute debe ser una lista.',
+    'before_or_equal' => 'El campo :attribute debe ser una fecha anterior o igual a :date.',
+    'between' => ['numeric' => 'El campo :attribute debe estar entre :min y :max.', 'string' => 'El campo :attribute debe tener entre :min y :max caracteres.'],
+    'boolean' => 'El campo :attribute debe ser verdadero o falso.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'date' => 'El campo :attribute no es una fecha válida.',
+    'digits' => 'El campo :attribute debe tener :digits dígitos.',
+    'email' => 'El campo :attribute debe ser un correo electrónico válido.',
+    'enum' => 'El valor seleccionado en :attribute no es válido.',
+    'exists' => 'El valor seleccionado en :attribute no es válido.',
+    'file' => 'El campo :attribute debe ser un archivo.',
+    'in' => 'El valor seleccionado en :attribute no es válido.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'max' => ['numeric' => 'El campo :attribute no debe ser mayor que :max.', 'file' => 'El archivo :attribute no debe pesar más de :max kilobytes.', 'string' => 'El campo :attribute no debe tener más de :max caracteres.'],
+    'mimes' => 'El campo :attribute debe ser un archivo de tipo: :values.',
+    'min' => ['numeric' => 'El campo :attribute debe ser al menos :min.', 'string' => 'El campo :attribute debe tener al menos :min caracteres.'],
+    'numeric' => 'El campo :attribute debe ser un número.',
+    'regex' => 'El formato de :attribute no es válido.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'unique' => 'El valor de :attribute ya está registrado.',
+    'attributes' => [
+        'email' => 'correo electrónico', 'password' => 'contraseña', 'nombre' => 'nombre', 'nombres' => 'nombres',
+        'apellidos' => 'apellidos', 'ciclo' => 'ciclo', 'horas' => 'horas', 'nota' => 'nota', 'motivo' => 'motivo',
+        'comprobante' => 'comprobante', 'estado' => 'estado', 'descripcion' => 'descripción',
+    ],
+];

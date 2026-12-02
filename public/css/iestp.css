@@ -1,0 +1,298 @@
+/*
+ * Tema institucional del IESTP Espinar sobre AdminLTE 4 / Bootstrap 5.3.
+ * Solo redefine variables y clases de presentación: no cambia el marcado de la plantilla.
+ * Colores tomados del escudo (azul, rojo, verde y el dorado de la antorcha) y del logo APSTI.
+ */
+:root,
+[data-bs-theme="light"] {
+    --iestp-azul: #1f4fa3;
+    --iestp-azul-rgb: 31, 79, 163;
+    --iestp-azul-oscuro: #132b5e;
+    --iestp-azul-noche: #0c1d42;
+    --iestp-rojo: #c62828;
+    --iestp-verde: #2e7d32;
+    --iestp-dorado: #f2b01e;
+
+    --bs-primary: var(--iestp-azul);
+    --bs-primary-rgb: var(--iestp-azul-rgb);
+    --bs-primary-text-emphasis: #0c2050;
+    --bs-primary-bg-subtle: #e1e9f8;
+    --bs-primary-border-subtle: #a9c0ea;
+    --bs-link-color: var(--iestp-azul);
+    --bs-link-color-rgb: var(--iestp-azul-rgb);
+    --bs-link-hover-color: var(--iestp-azul-oscuro);
+    --bs-link-hover-color-rgb: 19, 43, 94;
+    --bs-focus-ring-color: rgba(var(--iestp-azul-rgb), .25);
+}
+
+/*
+ * Modo oscuro (selector Claro/Oscuro/Automático de la barra superior).
+ * Va después del bloque claro: :root y [data-bs-theme="dark"] tienen la misma especificidad,
+ * así que el orden decide. El azul del escudo se aclara para textos y enlaces (contraste AA
+ * sobre fondo oscuro); los botones sólidos conservan el azul institucional.
+ */
+[data-bs-theme="dark"] {
+    --iestp-azul-claro: #8fb0ee;
+    --bs-primary-text-emphasis: #b5cbf5;
+    --bs-primary-bg-subtle: #14264a;
+    --bs-primary-border-subtle: #2c4a85;
+    --bs-link-color: var(--iestp-azul-claro);
+    --bs-link-color-rgb: 143, 176, 238;
+    --bs-link-hover-color: #b5cbf5;
+    --bs-link-hover-color-rgb: 181, 203, 245;
+    --bs-focus-ring-color: rgba(143, 176, 238, .3);
+}
+
+[data-bs-theme="dark"] .text-primary { color: var(--iestp-azul-claro) !important; }
+[data-bs-theme="dark"] .btn-outline-primary {
+    --bs-btn-color: var(--iestp-azul-claro);
+    --bs-btn-border-color: #5b84cf;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-disabled-color: var(--iestp-azul-claro);
+}
+[data-bs-theme="dark"] .pagination { --bs-pagination-color: var(--iestp-azul-claro); }
+[data-bs-theme="dark"] .form-control:focus,
+[data-bs-theme="dark"] .form-select:focus { border-color: #5b84cf; }
+[data-bs-theme="dark"] .app-header { border-bottom-color: rgba(255, 255, 255, .08); }
+[data-bs-theme="dark"] .card-elevable:hover { box-shadow: 0 .6rem 1.4rem rgba(0, 0, 0, .45) !important; }
+[data-bs-theme="dark"] .acceso-tarjeta { box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, .5); }
+[data-bs-theme="dark"] .acceso-tarjeta .btn-ver:hover { color: var(--iestp-azul-claro); }
+
+/* Cabecera de tablas: reemplaza .table-light, que deja una franja blanca en modo oscuro */
+.table-cabecera {
+    --bs-table-bg: var(--bs-tertiary-bg);
+    --bs-table-color: var(--bs-emphasis-color);
+    --bs-table-border-color: var(--bs-border-color);
+}
+
+/* ---------------------------------------------------------------- Botones y formularios */
+.btn-primary {
+    --bs-btn-bg: var(--iestp-azul);
+    --bs-btn-border-color: var(--iestp-azul);
+    --bs-btn-hover-bg: #1a438b;
+    --bs-btn-hover-border-color: #183f82;
+    --bs-btn-active-bg: #183f82;
+    --bs-btn-active-border-color: #163a78;
+    --bs-btn-disabled-bg: var(--iestp-azul);
+    --bs-btn-disabled-border-color: var(--iestp-azul);
+    --bs-btn-focus-shadow-rgb: 65, 105, 176;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--iestp-azul);
+    --bs-btn-border-color: var(--iestp-azul);
+    --bs-btn-hover-bg: var(--iestp-azul);
+    --bs-btn-hover-border-color: var(--iestp-azul);
+    --bs-btn-active-bg: var(--iestp-azul);
+    --bs-btn-active-border-color: var(--iestp-azul);
+    --bs-btn-disabled-color: var(--iestp-azul);
+    --bs-btn-disabled-border-color: var(--iestp-azul);
+    --bs-btn-focus-shadow-rgb: var(--iestp-azul-rgb);
+}
+
+.btn { transition: transform .12s ease, box-shadow .12s ease, background-color .15s ease; }
+.btn:not(:disabled):not(.btn-link):active { transform: translateY(1px); }
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #8fa9d9;
+    box-shadow: 0 0 0 .25rem rgba(var(--iestp-azul-rgb), .2);
+}
+
+.form-check-input:checked { background-color: var(--iestp-azul); border-color: var(--iestp-azul); }
+.form-check-input:focus { box-shadow: 0 0 0 .25rem rgba(var(--iestp-azul-rgb), .2); }
+
+.pagination {
+    --bs-pagination-active-bg: var(--iestp-azul);
+    --bs-pagination-active-border-color: var(--iestp-azul);
+    --bs-pagination-color: var(--iestp-azul);
+}
+
+/* ---------------------------------------------------------------- Menú lateral */
+.app-sidebar.sidebar-iestp {
+    background-image: linear-gradient(180deg, var(--iestp-azul-oscuro) 0%, var(--iestp-azul-noche) 100%);
+    background-color: var(--iestp-azul-noche);
+}
+
+.sidebar-iestp .sidebar-brand { border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.sidebar-iestp .brand-link .brand-image { opacity: 1; box-shadow: none; max-height: 36px; width: auto; }
+.sidebar-iestp .brand-text { letter-spacing: .02em; }
+.sidebar-iestp .nav-header { color: rgba(255, 255, 255, .45) !important; font-size: .72rem; letter-spacing: .08em; }
+
+.sidebar-iestp .sidebar-menu .nav-link {
+    border-radius: .5rem;
+    transition: background-color .15s ease, padding-left .15s ease;
+}
+
+.sidebar-iestp .sidebar-menu .nav-link:hover { background-color: rgba(255, 255, 255, .07); }
+
+.sidebar-iestp .sidebar-menu .nav-item > .nav-link.active {
+    background-color: rgba(255, 255, 255, .13) !important;
+    color: #fff !important;
+    box-shadow: inset 3px 0 0 var(--iestp-dorado);
+}
+
+/* ---------------------------------------------------------------- Encabezado y contenido */
+.app-header { border-bottom: 1px solid rgba(0, 0, 0, .06); }
+.app-content-header h1 { font-weight: 600; color: var(--iestp-azul-oscuro); }
+[data-bs-theme="dark"] .app-content-header h1 { color: inherit; }
+.app-footer { font-size: .85rem; }
+
+.card { border-radius: .75rem; }
+.card-elevable { transition: transform .18s ease, box-shadow .18s ease; }
+.card-elevable:hover { transform: translateY(-3px); box-shadow: 0 .6rem 1.4rem rgba(19, 43, 94, .12) !important; }
+
+.stat-icon { width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: .8rem; }
+.table td, .table th { vertical-align: middle; }
+
+/* Fila de tabla sin datos (componente x-vacio) */
+.fila-vacia td { padding: 2.5rem 1rem !important; color: var(--bs-secondary-color); }
+.fila-vacia .bi { display: block; font-size: 2.25rem; opacity: .45; margin-bottom: .35rem; }
+
+/* ---------------------------------------------------------------- Notificaciones */
+.toast-zona { z-index: 1090; margin-top: 3.25rem; }
+.toast { border: 0; border-radius: .65rem; box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .15); }
+.toast .toast-body { display: flex; gap: .6rem; align-items: flex-start; }
+.toast .toast-body .bi { font-size: 1.15rem; line-height: 1.2; }
+
+/* ---------------------------------------------------------------- Progreso de la matrícula */
+.progreso { display: flex; list-style: none; padding: 0; margin: 0; counter-reset: paso; }
+.progreso li { flex: 1; position: relative; text-align: center; padding: 0 .25rem; }
+.progreso li::before {
+    content: "";
+    position: absolute;
+    top: 1.15rem;
+    left: calc(-50% + 1.4rem);
+    right: calc(50% + 1.4rem);
+    height: 3px;
+    border-radius: 2px;
+    background: var(--bs-border-color);
+}
+.progreso li:first-child::before { display: none; }
+.progreso li.hecho::before,
+.progreso li.actual::before,
+.progreso li.alerta::before { background: var(--iestp-verde); }
+
+.progreso .punto {
+    width: 2.3rem; height: 2.3rem; margin: 0 auto .5rem;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--bs-body-bg);
+    border: 2px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    font-size: 1.05rem;
+    position: relative; z-index: 1;
+}
+.progreso .hecho .punto { background: var(--iestp-verde); border-color: var(--iestp-verde); color: #fff; }
+.progreso .actual .punto {
+    background: var(--iestp-azul); border-color: var(--iestp-azul); color: #fff;
+    box-shadow: 0 0 0 .35rem rgba(var(--iestp-azul-rgb), .15);
+    animation: latido 2s ease-in-out infinite;
+}
+.progreso .alerta .punto { background: var(--iestp-rojo); border-color: var(--iestp-rojo); color: #fff; }
+.progreso .etiqueta { font-size: .85rem; font-weight: 600; }
+.progreso .detalle { font-size: .75rem; color: var(--bs-secondary-color); }
+.progreso .pendiente .etiqueta { color: var(--bs-secondary-color); font-weight: 500; }
+
+@keyframes latido {
+    0%, 100% { box-shadow: 0 0 0 .3rem rgba(var(--iestp-azul-rgb), .18); }
+    50% { box-shadow: 0 0 0 .55rem rgba(var(--iestp-azul-rgb), .06); }
+}
+
+@media (max-width: 575.98px) {
+    .progreso .detalle { display: none; }
+    .progreso .etiqueta { font-size: .72rem; }
+}
+
+/* ---------------------------------------------------------------- Pantallas de acceso */
+.acceso { min-height: 100vh; display: flex; background: var(--bs-tertiary-bg); }
+
+.acceso-marca {
+    flex: 1 1 50%;
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    padding: 3rem clamp(2rem, 5vw, 4.5rem);
+    display: flex; flex-direction: column; justify-content: space-between;
+    background:
+        radial-gradient(circle at 85% 10%, rgba(242, 176, 30, .22), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(46, 125, 50, .25), transparent 45%),
+        linear-gradient(150deg, var(--iestp-azul) 0%, var(--iestp-azul-oscuro) 55%, var(--iestp-azul-noche) 100%);
+}
+
+/* Cordillera estilizada al pie del panel (como la del escudo) */
+.acceso-marca::after {
+    content: "";
+    position: absolute; left: 0; right: 0; bottom: 0; height: 32%;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300V190l140-90 120 70 170-140 150 110 130-80 170 120 140-90 180 110v100z' fill='%23ffffff' fill-opacity='.06'/%3E%3Cpath d='M0 300v-60l200-80 160 70 210-110 190 120 170-60 270 90v30z' fill='%23ffffff' fill-opacity='.07'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+    pointer-events: none;
+}
+
+.acceso-marca > * { position: relative; z-index: 1; }
+.acceso-escudo { width: 74px; height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .3)); }
+.acceso-marca h1 { font-size: clamp(1.9rem, 3vw, 2.6rem); font-weight: 700; line-height: 1.15; margin: 1.75rem 0 .75rem; }
+.acceso-marca .lema { color: rgba(255, 255, 255, .78); max-width: 30rem; }
+
+.acceso-ventajas { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: .85rem; }
+.acceso-ventajas li { display: flex; gap: .8rem; align-items: center; color: rgba(255, 255, 255, .92); }
+.acceso-ventajas .bi {
+    width: 2.25rem; height: 2.25rem; flex: none;
+    display: grid; place-items: center;
+    border-radius: .6rem;
+    background: rgba(255, 255, 255, .12);
+    color: var(--iestp-dorado);
+}
+
+.acceso-pie { display: flex; align-items: center; gap: .85rem; font-size: .8rem; color: rgba(255, 255, 255, .7); }
+.acceso-pie img { height: 46px; width: auto; border-radius: 50%; background: #fff; padding: 2px; }
+
+.acceso-form {
+    flex: 1 1 50%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2.5rem 1.25rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.acceso-tarjeta {
+    width: 100%; max-width: 410px;
+    background: var(--bs-body-bg);
+    border-radius: 1rem;
+    padding: 2.25rem 2rem;
+    box-shadow: 0 1.25rem 3rem rgba(19, 43, 94, .12);
+    animation: aparecer .45s ease-out both;
+}
+
+.acceso-tarjeta h2 { font-size: 1.5rem; font-weight: 700; color: var(--iestp-azul-oscuro); }
+[data-bs-theme="dark"] .acceso-tarjeta h2 { color: inherit; }
+.acceso-tarjeta .form-control { padding-top: .7rem; padding-bottom: .7rem; }
+.acceso-tarjeta .input-group-text { background: transparent; color: var(--bs-secondary-color); }
+.acceso-tarjeta .btn-ver { border-color: var(--bs-border-color); color: var(--bs-secondary-color); }
+.acceso-tarjeta .btn-ver:hover { color: var(--iestp-azul); background: transparent; }
+.aviso-mayus { display: none; }
+.aviso-mayus.visible { display: block; }
+
+/* Recuperar / restablecer contraseña (vistas de AdminLTE con el tema del instituto) */
+.login-page { background-image: linear-gradient(150deg, var(--iestp-azul) 0%, var(--iestp-azul-oscuro) 55%, var(--iestp-azul-noche) 100%); }
+.login-page .login-logo a { color: #fff; display: block; text-align: center; font-size: 1.6rem; }
+.login-page .login-logo img { display: block; margin: 0 auto .6rem; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .3)); }
+.login-page .card.card-outline { border-top: 3px solid var(--iestp-dorado) !important; }
+.login-page .card { border-radius: 1rem; overflow: hidden; box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, .25); animation: aparecer .45s ease-out both; }
+
+@keyframes aparecer {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 991.98px) {
+    .acceso { flex-direction: column; }
+    .acceso-marca { flex: none; padding: 1.75rem 1.5rem 3.75rem; }
+    .acceso-marca h1 { font-size: 1.5rem; margin: 1rem 0 .35rem; }
+    .acceso-ventajas, .acceso-pie { display: none; }
+    .acceso-escudo { width: 54px; }
+    .acceso-form { flex: 1; align-items: flex-start; padding-top: 0; margin-top: -2.25rem; background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .acceso-tarjeta, .login-page .card, .progreso .actual .punto { animation: none; }
+    .card-elevable, .btn { transition: none; }
+}

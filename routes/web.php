@@ -1,0 +1,43 @@
+<?php
+
+use App\Http\Controllers\AuditoriaController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocenteController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/dashboard');
+Route::view('/privacidad', 'privacidad')->name('privacidad'); // Ley 29733
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.attempt');
+
+    // Recuperación de contraseña (también sirve para que el docente cree la suya)
+    Route::get('/password/reset', [PasswordController::class, 'solicitar'])->name('password.request');
+    Route::post('/password/email', [PasswordController::class, 'enviarEnlace'])->middleware('throttle:recuperar')->name('password.email');
+    Route::get('/password/reset/{token}', [PasswordController::class, 'formulario'])->name('password.reset');
+    Route::post('/password/reset', [PasswordController::class, 'restablecer'])->middleware('throttle:20,1')->name('password.update');
+});
+
+Route::middleware(['auth', 'activo'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/perfil', [PasswordController::class, 'perfil'])->name('perfil');
+    Route::put('/perfil/password', [PasswordController::class, 'cambiar'])->middleware('throttle:5,1')->name('perfil.password');
+
+    // Unidad Académica: Administrador y Jefe de Unidad Académica
+    Route::middleware('role:admin,jefe_academico')->group(function () {
+        Route::resource('docentes', DocenteController::class)->except(['show', 'destroy']);
+        Route::patch('/docentes/{docente}/estado', [DocenteController::class, 'estado'])->name('docentes.estado');
+        Route::post('/docentes/{docente}/enlace', [DocenteController::class, 'enlace'])->middleware('throttle:10,1')->name('docentes.enlace');
+    });
+
+    // Administración
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('usuarios', UserController::class)->except(['show'])->parameters(['usuarios' => 'usuario']);
+        Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
+    });
+});

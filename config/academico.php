@@ -1,0 +1,28 @@
+<?php
+
+/*
+ * Configuración del Sistema Académico. Las reglas académicas (RA) que dependen del reglamento
+ * interno del instituto se ajustan aquí o en el .env, sin tocar el código.
+ */
+return [
+    'institucion' => env('ACADEMICO_INSTITUCION', 'IESTP «ESPINAR»'),
+
+    'correo_en_cola' => (bool) env('CORREO_EN_COLA', false),
+
+    // Integración con el Sistema de Matrículas (Fase 2). El token se crea allá con «php artisan integracion:token».
+    'matricula' => [
+        'url' => env('MATRICULA_API_URL', 'http://127.0.0.1:8000/api/v1'),
+        'token' => env('MATRICULA_API_TOKEN'),
+        'timeout' => (int) env('MATRICULA_API_TIMEOUT', 15),
+    ],
+
+    'reglas' => [
+        'nota_minima' => 0,
+        'nota_maxima' => 20,
+        'nota_aprobatoria' => 13,          // RA-01: RVM 049-2022-MINEDU
+        'inasistencia_maxima' => 30,       // RA-03: más de este % de faltas → DPI (nota 00)
+        'recuperacion_desde' => (int) env('RECUPERACION_DESDE', 10), // RA-04
+        'recuperacion_hasta' => (int) env('RECUPERACION_HASTA', 12),
+        'carga_horaria_maxima' => (int) env('CARGA_HORARIA_MAXIMA', 24), // RA-07: horas semanales por docente
+    ],
+];
