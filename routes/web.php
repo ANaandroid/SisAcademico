@@ -13,6 +13,7 @@ use App\Http\Controllers\HorarioController;
 use App\Http\Controllers\IntegracionController;
 use App\Http\Controllers\MatriculadoController;
 use App\Http\Controllers\MisCursosController;
+use App\Http\Controllers\NotaController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\ProgramaController;
@@ -46,6 +47,8 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/mis-cursos/{asignacion}/evaluaciones', [EvaluacionController::class, 'index'])->name('evaluaciones.index');
     Route::post('/mis-cursos/{asignacion}/evaluaciones', [EvaluacionController::class, 'store'])->name('evaluaciones.store');
     Route::post('/mis-cursos/{asignacion}/evaluaciones/plantilla', [EvaluacionController::class, 'plantilla'])->name('evaluaciones.plantilla');
+    Route::get('/mis-cursos/{asignacion}/notas', [NotaController::class, 'edit'])->name('notas.edit');
+    Route::put('/mis-cursos/{asignacion}/notas', [NotaController::class, 'update'])->middleware('throttle:30,1')->name('notas.update');
     Route::put('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'update'])->name('evaluaciones.update');
     Route::delete('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'destroy'])->name('evaluaciones.destroy');
 

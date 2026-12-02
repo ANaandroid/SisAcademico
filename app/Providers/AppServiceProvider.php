@@ -70,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
             'adminlte.plugins.iestp' => [
                 'active' => true,
                 'files' => [
-                    ['type' => 'css', 'asset' => true, 'location' => 'css/iestp.css?v=1.1'],
+                    ['type' => 'css', 'asset' => true, 'location' => 'css/iestp.css?v=1.2'],
                     ['type' => 'js', 'asset' => true, 'location' => 'js/iestp.js?v=1.0'],
                 ],
             ],

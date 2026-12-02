@@ -301,3 +301,8 @@
 .tabla-semana td { width: 16.66%; min-width: 8rem; }
 .bloque-horario { border-left: 3px solid var(--bs-primary); background: var(--bs-tertiary-bg); border-radius: .375rem; padding: .35rem .5rem; margin-bottom: .35rem; }
 .bloque-horario.bloque-actual { border-left-color: var(--bs-warning); background: var(--bs-warning-bg-subtle); }
+
+/* Grilla de notas (Fase 4) */
+.tabla-notas .col-nota { width: 6.5rem; min-width: 5.5rem; }
+.tabla-notas .input-nota { max-width: 4.5rem; margin: 0 auto; }
+.tabla-notas .input-nota.nota-baja, .nota-baja-texto { color: var(--bs-danger); font-weight: 600; }

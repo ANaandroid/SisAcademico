@@ -88,6 +88,9 @@ class MatriculadoController extends Controller
     public function destroy(Matriculado $matriculado): RedirectResponse
     {
         abort_if($matriculado->origen === OrigenDato::MATRICULA, 403, 'Esta matrícula viene del Sistema de Matrículas: anúlela allá y vuelva a sincronizar.');
+        if ($matriculado->calificaciones()->exists()) {
+            return back()->with('error', 'No se puede retirar: el estudiante ya tiene notas en este curso.');
+        }
         $matriculado->load(['estudiante', 'curso']);
         $matriculado->delete();
         $this->auditoria->registrar('retirar_matricula_local', $matriculado->estudiante, $matriculado->curso->nombre);
