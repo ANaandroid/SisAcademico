@@ -55,7 +55,7 @@
 
 ### Fase 3 — Asignación de cursos
 - [x] Formulario período → programa → ciclo → curso → docente + sección (RA-08) — commit `e8c266b`
-- [ ] Horarios con validación de cruces de docente y aula, carga horaria máxima (RA-07)
+- [x] Horarios con validación de cruces de docente y aula, carga horaria máxima (RA-07) — commit `2779d16`
 - [ ] Sílabo en PDF (docente sube; jefe aprueba u observa)
 - [ ] Panel «Avance» (cursos sin docente, sílabos pendientes, notas sin cerrar)
 
@@ -112,6 +112,10 @@
   - `App\Services\Academico\AsignacionService`: asignar, cambiar docente/sección, eliminar; todo con auditoría (`asignar_curso`, `actualizar_asignacion`, `eliminar_asignacion`).
   - Reglas: **RA-08** solo período activo, docente activo y curso activo; **RA-07** la carga se controla ya al asignar (suma de las horas semanales de sus cursos ≤ `carga_horaria_maxima`, 24 h por defecto); sección A–D sin repetir; cambiar o quitar solo si la asignación está abierta.
   - Pantallas `/asignaciones` (filtro por período, programa y docente; aviso de cursos con estudiantes sin docente) y `/asignaciones/create` (período activo → programa → ciclo → tabla de cursos del ciclo con su docente + formulario curso, docente con «horas/máximo», sección). Menú «Asignación de cursos». Revisión con capturas (script CDP en el scratchpad).
+- **2026-12-02 · Fase 3.2 — Horarios.** Commit `2779d16`. 52 pruebas (6 nuevas en `tests/Feature/HorarioTest.php`).
+  - Migración `2026_12_04_000002_create_horarios_table` (día 1–6, horas «HH:MM» como texto para comparar igual en SQLite y MySQL, aula; se borra con la asignación). Modelo `Horario` (scopes `queCruzan`, `delPeriodo`).
+  - `App\Services\Academico\HorarioService`: **RA-07** sin cruce del docente ni del aula en el período (los bloques contiguos, 10:00–11:00 y 11:00–12:00, no cruzan), el horario no supera las horas semanales del curso y la carga del docente no pasa el máximo. Aula normalizada en mayúsculas («lab  2» = «LAB 2»). Al cambiar el docente de una asignación se revisa que el nuevo no tenga cruces. Auditoría `agregar_horario` / `quitar_horario`.
+  - Pantallas: `/asignaciones/{id}/horario` (bloques del curso, horas del curso y carga del docente, semana del docente con el curso resaltado) y `/horarios` (rejilla semanal por docente, aula o programa y ciclo). Botón de horario en la lista de asignaciones; menú «Horarios». Solo se modifica con la asignación abierta y el período activo.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
