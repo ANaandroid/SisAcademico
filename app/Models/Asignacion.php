@@ -45,6 +45,11 @@ class Asignacion extends Model
         return $this->hasMany(Horario::class)->orderBy('dia')->orderBy('hora_inicio');
     }
 
+    public function evaluaciones(): HasMany
+    {
+        return $this->hasMany(Evaluacion::class)->orderBy('orden')->orderBy('id');
+    }
+
     public function silabo(): HasOne
     {
         return $this->hasOne(Silabo::class);

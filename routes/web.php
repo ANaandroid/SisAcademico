@@ -8,6 +8,7 @@ use App\Http\Controllers\CursoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocenteController;
 use App\Http\Controllers\EstudianteController;
+use App\Http\Controllers\EvaluacionController;
 use App\Http\Controllers\HorarioController;
 use App\Http\Controllers\IntegracionController;
 use App\Http\Controllers\MatriculadoController;
@@ -42,6 +43,11 @@ Route::middleware(['auth', 'activo'])->group(function () {
     // RF-A09: cursos del docente (RA-05: cada acción revisa la AsignacionPolicy)
     Route::get('/mis-cursos', [MisCursosController::class, 'index'])->middleware('role:docente')->name('mis-cursos.index');
     Route::get('/mis-cursos/{asignacion}', [MisCursosController::class, 'show'])->name('mis-cursos.show');
+    Route::get('/mis-cursos/{asignacion}/evaluaciones', [EvaluacionController::class, 'index'])->name('evaluaciones.index');
+    Route::post('/mis-cursos/{asignacion}/evaluaciones', [EvaluacionController::class, 'store'])->name('evaluaciones.store');
+    Route::post('/mis-cursos/{asignacion}/evaluaciones/plantilla', [EvaluacionController::class, 'plantilla'])->name('evaluaciones.plantilla');
+    Route::put('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'update'])->name('evaluaciones.update');
+    Route::delete('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'destroy'])->name('evaluaciones.destroy');
 
     // RF-A07: sílabos (cada rol ve lo suyo; el docente solo sus cursos)
     Route::get('/silabos', [SilaboController::class, 'index'])->name('silabos.index');
