@@ -9,11 +9,11 @@
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
 2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. Seguir con la **Fase 6**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
+3. Lo único que falta es la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20. Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
-## Estado al 2026-12-02 (fin de la Fase 5)
+## Estado al 2026-12-02 (Fase 6 lista en local; falta el despliegue)
 
 | Fase | Qué | Estado |
 |---|---|---|
@@ -23,7 +23,7 @@
 | 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
 | 4 | Docente: evaluaciones, calificaciones y asistencia | ✅ Hecha: commits `1a130b3`, `ca6f868`, `c154365`, `9df219f`, `4850f0d`; 78 pruebas |
 | 5 | Recuperación, actas y envío a Matrícula | ✅ Hecha: commits `5fe0a43`, `52893e2`, `bac7e1b`, `3f3f629`; 91 pruebas; probada de punta a punta contra la API real de Matrícula en local |
-| 6 | Reportes, documentación, despliegue | ⏭️ Siguiente |
+| 6 | Reportes, documentación, despliegue | 🔄 Código, documentación y paquete hechos (commits `4305021`, `f5f8a18`; 95 pruebas). ⏳ **Falta el despliegue en el hosting (usuario)**: `plan-mejoras.md` §20 |
 
 ## Lista de tareas
 
@@ -75,8 +75,8 @@
 ### Fase 6 — Reportes y entrega
 - [x] Consolidado de notas, carga docente, asistencia (PDF y CSV) — commit `4305021`
 - [x] README, `docs/DESPLIEGUE.md`, Pint, pruebas, capturas — commit `f5f8a18`
-- [ ] Desplegar en subdominio (p. ej. `academico.navussync.com`), tag `v1.0`
-- [ ] Actualizar `REGISTRO_AUDITORIA.md`
+- [ ] Desplegar en subdominio (p. ej. `academico.navussync.com`), tag `v1.0` — **preparado** (`despliegue/sisacademico-deploy.zip`, `docs/DESPLIEGUE.md`, `plan-mejoras.md` §20); lo sube el usuario
+- [x] Actualizar `REGISTRO_AUDITORIA.md` — commit `985b5b5`
 
 ## Bitácora (una entrada por tarea terminada)
 
@@ -183,6 +183,10 @@
   - README: secciones «Reportes» y «Despliegue». `.htaccess` en la raíz (igual que Matrícula) por si el proyecto queda dentro de `public_html`.
   - Comprobado: `php artisan optimize` (config, rutas, vistas) sin errores; el seeder se niega a correr en producción.
   - **Paquete** `despliegue/sisacademico-deploy.zip` (28 MB): `git archive` del commit + `composer install --no-dev`, sin `tests/`, sin `.env` ni bases locales. Prueba de humo del mismo árbol en modo producción: 15 migraciones DONE, `academico:admin` da la contraseña temporal, `/login` y `/up` responden 200.
+- **2026-12-02 · Fase 6.4 — Registro de auditoría.** Commit `985b5b5` (en `sistema-matriculas`, copia idéntica en la raíz).
+  - `REGISTRO_AUDITORIA.md` §13: Fases 3 a 6 con commits, pruebas y la prueba de punta a punta; SHA-256 del paquete `sisacademico-deploy.zip`; controles de seguridad del Académico. §10 con los pendientes nuevos: subir la act. 8 + tag `v1.5`, desplegar el Académico + tag `v1.0`, prueba de punta a punta en línea.
+  - `plan-mejoras.md` §20: pasos exactos para el hosting con la cuenta real (act. 8 → token → zip y subdominio → cron de instalación → cron `schedule:run` → pruebas).
+  - **6.3 (despliegue) queda abierta**: todo está preparado, pero subir los archivos al hosting lo hace el usuario.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
