@@ -9,7 +9,7 @@
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
 2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. Lo único que falta es la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20. Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
+3. Lo único que falta es la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20, después de leer `docs/ANALISIS_DESPLIEGUE.md` y responder sus 3 decisiones (§8). Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
@@ -187,6 +187,18 @@
   - `REGISTRO_AUDITORIA.md` §13: Fases 3 a 6 con commits, pruebas y la prueba de punta a punta; SHA-256 del paquete `sisacademico-deploy.zip`; controles de seguridad del Académico. §10 con los pendientes nuevos: subir la act. 8 + tag `v1.5`, desplegar el Académico + tag `v1.0`, prueba de punta a punta en línea.
   - `plan-mejoras.md` §20: pasos exactos para el hosting con la cuenta real (act. 8 → token → zip y subdominio → cron de instalación → cron `schedule:run` → pruebas).
   - **6.3 (despliegue) queda abierta**: todo está preparado, pero subir los archivos al hosting lo hace el usuario.
+- **2026-12-02 · Análisis previo al despliegue** (pedido del usuario). Commit `3da4a0c`. 95 pruebas en PHP 8.4 (PC) y **en PHP 8.3.37** (contenedor oficial, igual que el hosting).
+  - `docs/ANALISIS_DESPLIEGUE.md`:
+    - Datos del hosting: SomosHosting/Webuzo, Apache, IP 94.72.119.223, DNS del propio hosting, SMTP Exim 465, SPF/DKIM/DMARC.
+    - Opciones: subdominio (recomendado), carpeta, misma aplicación, otro hosting.
+    - Arquitectura con base y usuario de BD propios.
+    - Riesgos, seguridad, orden con vuelta atrás y 3 decisiones pendientes del usuario.
+  - **Corregido**: las dependencias exigían PHP ≥ 8.4.1 (Symfony 8) → error 500 seguro en el hosting. Ahora `config.platform.php = 8.2.0`, con 7 paquetes bajados a Symfony 7.4.
+  - **Corregido**: quitado el `.htaccess` de la raíz, que en este hosting causa un bucle AH00124.
+  - Cron directos (`reenviar-actas` cada 15 min, `sincronizar` diario) en lugar de `schedule:run` cada minuto.
+  - `scripts/verificar-servidor.php`: verificación previa por cron único. Revisa PHP, extensiones, `disable_functions`, disco, conexión HTTPS del servidor a su propia API, DNS del subdominio y SMTP. Copia en `despliegue/`.
+  - Paquete `despliegue/sisacademico-deploy.zip` regenerado. Prueba de humo en PHP 8.3: 15 migraciones, administrador creado, `/login` y `/up` responden 200.
+  - `plan-mejoras.md` §20 y `REGISTRO_AUDITORIA.md` actualizados (commit `eaee54a` en Matrícula).
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
