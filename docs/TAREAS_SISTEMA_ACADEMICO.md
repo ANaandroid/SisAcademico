@@ -67,7 +67,7 @@
 - [x] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF — commit `4850f0d`
 
 ### Fase 5 — Recuperación y actas
-- [ ] Recuperación (rango configurable, por defecto 10–12; RA-04)
+- [x] Recuperación (rango configurable, por defecto 10–12; RA-04) — commit `52893e2`
 - [x] Cierre de notas → acta PDF → aprobación del jefe → envío (`EnvioActaService`, idempotente, reintento) (RA-06) — commit `5fe0a43`
 - [ ] Acta rectificatoria (solo jefe, con motivo)
 - [ ] Crear token en Matrícula con `php artisan integracion:token` al desplegar
@@ -154,6 +154,11 @@
   - `EnvioActaService` (**RA-06**): `POST /api/v1/actas` solo con DNI y nota; idempotente (si ya está enviada no vuelve a llamar; Matrícula responde «repetida» si el código y las notas coinciden), candado por acta, el error queda en el acta (con el detalle por DNI del 422) y en la auditoría. Las actas de cursos o períodos locales se aprueban pero no se envían. Comando `academico:reenviar-actas`, programado cada 15 minutos.
   - Pantallas: pestaña «Cierre y actas» del registro del curso (qué falta para cerrar, botón de cierre, actas del curso); bandeja **Actas** de la gestión (filtros, PDF, aprobar y enviar, observar con motivo, reintentar envío). Indicador «Actas por aprobar» en el inicio.
   - PDF del acta (A4): número, datos del curso, nota en número y en letras, condición, resumen y firmas del docente y V.° B.° del jefe; marca de agua «BORRADOR» u «OBSERVADA» si no está aprobada.
+- **2026-12-02 · Fase 5.1 — Recuperación.** Commit `52893e2`. 89 pruebas (3 nuevas en `tests/Feature/RecuperacionTest.php`).
+  - Migración `2026_12_06_000002_create_recuperaciones_table` (una nota por matriculado). Modelo `Recuperacion`.
+  - `RecuperacionService`: **RA-04** tienen derecho los desaprobados del **acta regular aprobada o enviada** con nota final en el rango (`recuperacion_desde`–`recuperacion_hasta`, 10–12 por defecto; los DPI no). Guarda solo lo que cambia (vacío = no se presentó) y `cerrar()` genera el acta `…-REC<n>` por aprobar con quienes rindieron. Mientras haya un acta de recuperación por aprobar, aprobada o enviada, las notas ya no se cambian (si el jefe la observa, se reabre). Auditoría `guardar_recuperacion`, `cerrar_recuperacion`.
+  - El acta de recuperación sigue el mismo camino (aprobar → enviar con `tipo: recuperacion`); en Matrícula la última nota recibida reemplaza a la del acta regular.
+  - `AsignacionPolicy::recuperar` (solo el docente del curso, período activo). Sección «Evaluación de recuperación» en la pestaña «Cierre y actas».
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
