@@ -1,0 +1,11 @@
+# Protección para hosting compartido.
+# Si el proyecto queda dentro de public_html, nadie puede leer .env, vendor,
+# storage, etc.: todo se reenvía a public/ (la carpeta pública de Laravel).
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

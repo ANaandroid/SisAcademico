@@ -46,9 +46,18 @@ Matrícula es el dueño de programas, períodos, cursos, estudiantes y matrícul
 
 **Prueba local de punta a punta:** Matrícula en `:8000` (`php artisan serve`) con datos demo y una matrícula confirmada, el token en el `.env` del Académico con `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1`, y el Académico en `:8001`.
 
+## Reportes
+Menú «Reportes» (Unidad Académica), cada uno en pantalla, PDF y CSV para Excel:
+- **Consolidado de notas** por período, programa y ciclo. Usa la nota del acta aprobada; si el curso aún no tiene acta, la nota calculada sale marcada como provisional.
+- **Carga docente**: cursos y horas semanales de cada docente, comparadas con el máximo.
+- **Asistencia por curso**: sesiones, asistencia promedio, estudiantes en riesgo y DPI. El CSV trae el detalle por estudiante.
+
+## Despliegue
+Paso a paso en `docs/DESPLIEGUE.md` (Webuzo, subdominio, base de datos, `.env`, cron de un solo uso, token de Matrícula, actualizaciones).
+
 ## Pruebas
 ```bash
-php artisan test
+php artisan test        # 95 pruebas
 vendor/bin/pint --test
 ```
 
