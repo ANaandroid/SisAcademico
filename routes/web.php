@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActaController;
 use App\Http\Controllers\AsignacionController;
 use App\Http\Controllers\AsistenciaController;
 use App\Http\Controllers\AuditoriaController;
@@ -57,6 +58,9 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('/sesiones/{sesion}/edit', [AsistenciaController::class, 'edit'])->name('asistencia.edit');
     Route::put('/sesiones/{sesion}', [AsistenciaController::class, 'update'])->name('asistencia.update');
     Route::delete('/sesiones/{sesion}', [AsistenciaController::class, 'destroy'])->name('asistencia.destroy');
+    Route::get('/mis-cursos/{asignacion}/actas', [ActaController::class, 'curso'])->name('actas.curso');
+    Route::post('/mis-cursos/{asignacion}/cerrar', [ActaController::class, 'cerrar'])->middleware('throttle:10,1')->name('actas.cerrar');
+    Route::get('/actas/{acta}/pdf', [ActaController::class, 'pdf'])->middleware('throttle:30,1')->name('actas.pdf');
     Route::get('/mis-cursos/{asignacion}/registro.pdf', [RegistroController::class, 'pdf'])->middleware('throttle:20,1')->name('registro.pdf');
     Route::put('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'update'])->name('evaluaciones.update');
     Route::delete('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'destroy'])->name('evaluaciones.destroy');
@@ -80,6 +84,11 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::get('/asignaciones/{asignacion}/horario', [HorarioController::class, 'edit'])->name('horarios.edit');
         Route::post('/asignaciones/{asignacion}/horario', [HorarioController::class, 'store'])->name('horarios.store');
         Route::delete('/horarios/{horario}', [HorarioController::class, 'destroy'])->name('horarios.destroy');
+        // RA-06: revisión y envío de actas
+        Route::get('/actas', [ActaController::class, 'index'])->name('actas.index');
+        Route::patch('/actas/{acta}/aprobar', [ActaController::class, 'aprobar'])->middleware('throttle:30,1')->name('actas.aprobar');
+        Route::patch('/actas/{acta}/observar', [ActaController::class, 'observar'])->name('actas.observar');
+        Route::post('/actas/{acta}/enviar', [ActaController::class, 'enviar'])->middleware('throttle:10,1')->name('actas.enviar');
         Route::patch('/silabos/{silabo}/aprobar', [SilaboController::class, 'aprobar'])->name('silabos.aprobar');
         Route::patch('/silabos/{silabo}/observar', [SilaboController::class, 'observar'])->name('silabos.observar');
 

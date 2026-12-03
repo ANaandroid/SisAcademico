@@ -55,6 +55,11 @@ class Asignacion extends Model
         return $this->hasMany(Sesion::class)->orderBy('fecha');
     }
 
+    public function actas(): HasMany
+    {
+        return $this->hasMany(Acta::class)->latest('id');
+    }
+
     public function silabo(): HasOne
     {
         return $this->hasOne(Silabo::class);

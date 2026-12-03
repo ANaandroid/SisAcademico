@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EstadoActa;
 use App\Enums\Rol;
+use App\Models\Acta;
 use App\Models\Asignacion;
 use App\Models\Docente;
 use App\Models\Periodo;
@@ -37,6 +39,7 @@ class DashboardController extends Controller
                 ...($avance ? [
                     ['texto' => "Cursos sin docente ({$periodo->nombre})", 'valor' => $avance['sin_docente'], 'icono' => 'person-x', 'ruta' => route('avance').'#sin-docente'],
                     ['texto' => 'Sílabos por revisar', 'valor' => $avance['silabo_pendiente'], 'icono' => 'file-earmark-text', 'ruta' => route('silabos.index', ['estado' => 'pendiente'])],
+                    ['texto' => 'Actas por aprobar', 'valor' => Acta::where('estado', EstadoActa::BORRADOR->value)->count(), 'icono' => 'file-earmark-check', 'ruta' => route('actas.index', ['estado' => 'borrador'])],
                     ['texto' => 'Asignaciones con notas sin cerrar', 'valor' => $avance['notas_abiertas'], 'icono' => 'journal-x', 'ruta' => route('avance').'#por-docente'],
                 ] : []),
                 ['texto' => 'Docentes activos', 'valor' => Docente::activos()->count(), 'icono' => 'person-video3', 'ruta' => route('docentes.index', ['estado' => 'activo'])],

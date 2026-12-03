@@ -6,6 +6,7 @@
         'evaluaciones' => ['Evaluaciones', 'list-check', route('evaluaciones.index', $asignacion)],
         'notas' => ['Notas', '123', route('notas.edit', $asignacion)],
         'asistencia' => ['Asistencia', 'calendar-check', route('asistencia.index', $asignacion)],
+        'actas' => ['Cierre y actas', 'file-earmark-check', route('actas.curso', $asignacion)],
     ];
 @endphp
 <div class="card shadow-sm mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-center">

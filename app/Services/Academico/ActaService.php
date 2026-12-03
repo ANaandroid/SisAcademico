@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Services\Academico;
+
+use App\Enums\CondicionNota;
+use App\Enums\EstadoActa;
+use App\Enums\EstadoAsignacion;
+use App\Enums\TipoActa;
+use App\Exceptions\ReglaNegocioException;
+use App\Mail\Aviso;
+use App\Models\Acta;
+use App\Models\Asignacion;
+use App\Models\User;
+use App\Services\AuditoriaService;
+use App\Services\NotificacionService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/** RF-A14 y RA-06: el docente cierra las notas (acta en borrador); el jefe la aprueba u observa. */
+class ActaService
+{
+    public function __construct(private AuditoriaService $auditoria, private CalculoNotasService $calculo) {}
+
+    /**
+     * Lo que impide cerrar las notas (vacío = se puede cerrar).
+     *
+     * @return list<string>
+     */
+    public function problemasDeCierre(Asignacion $asignacion): array
+    {
+        $problemas = [];
+        $estudiantes = $asignacion->estudiantes();
+        if ($estudiantes->isEmpty()) {
+            $problemas[] = 'El curso no tiene estudiantes.';
+        }
+        $pesos = (int) $asignacion->evaluaciones()->sum('peso');
+        if ($pesos !== 100) {
+            $problemas[] = "Los pesos de las evaluaciones suman {$pesos} %; deben sumar 100 %.";
+        }
+        $resultados = $this->calculo->calcular($asignacion);
+        $pendientes = $estudiantes->filter(fn ($m) => $resultados[$m->id]->condicion === CondicionNota::PENDIENTE);
+        if ($pesos === 100 && $pendientes->isNotEmpty()) {
+            $problemas[] = 'Faltan notas de '.$pendientes->count().' estudiante(s): '.$pendientes->take(5)->map(fn ($m) => $m->estudiante->nombreCompleto())->implode('; ').($pendientes->count() > 5 ? '…' : '').'.';
+        }
+
+        return $problemas;
+    }
+
+    /** El docente cierra las notas: se toma la foto del registro y queda el acta regular por aprobar. */
+    public function cerrarNotas(Asignacion $asignacion, User $docente): Acta
+    {
+        $asignacion->loadMissing(['periodo', 'curso']);
+        if (! $asignacion->estaAbierta()) {
+            throw new ReglaNegocioException('Las notas de este curso ya están cerradas.');
+        }
+        if ($problemas = $this->problemasDeCierre($asignacion)) {
+            throw new ReglaNegocioException('No se pueden cerrar las notas: '.implode(' ', $problemas));
+        }
+
+        $resultados = $this->calculo->calcular($asignacion);
+        $notas = $asignacion->estudiantes()->map(fn ($m) => $this->fila($m, $resultados[$m->id]->notaFinal, $resultados[$m->id]))->values()->all();
+
+        return DB::transaction(function () use ($asignacion, $docente, $notas) {
+            $acta = $this->crear($asignacion, TipoActa::REGULAR, $notas, $docente);
+            $asignacion->update(['estado' => EstadoAsignacion::CERRADA]);
+            $this->auditoria->registrar('cerrar_notas', $asignacion, "{$asignacion->descripcion()}: acta {$acta->codigo} por aprobar");
+
+            return $acta;
+        });
+    }
+
+    public function aprobar(Acta $acta, User $jefe): Acta
+    {
+        $this->exigirBorrador($acta);
+        DB::transaction(function () use ($acta, $jefe) {
+            $acta->update(['estado' => EstadoActa::APROBADA, 'revisada_por' => $jefe->id, 'revisada_en' => now(), 'observacion' => null]);
+            if ($acta->tipo === TipoActa::REGULAR) {
+                $acta->asignacion->update(['estado' => EstadoAsignacion::APROBADA]);
+            }
+            $this->auditoria->registrar('aprobar_acta', $acta->asignacion, "Acta {$acta->codigo}");
+        });
+
+        return $acta;
+    }
+
+    /** El jefe la observa: el docente corrige y vuelve a cerrar (se genera otra acta con código nuevo). */
+    public function observar(Acta $acta, User $jefe, string $observacion): Acta
+    {
+        $this->exigirBorrador($acta);
+        DB::transaction(function () use ($acta, $jefe, $observacion) {
+            $acta->update(['estado' => EstadoActa::OBSERVADA, 'revisada_por' => $jefe->id, 'revisada_en' => now(), 'observacion' => $observacion]);
+            if ($acta->tipo === TipoActa::REGULAR) {
+                $acta->asignacion->update(['estado' => EstadoAsignacion::ABIERTA]);
+            }
+            $this->auditoria->registrar('observar_acta', $acta->asignacion, "Acta {$acta->codigo}: {$observacion}");
+        });
+        $this->avisarDocente($acta, "La Unidad Académica observó el acta {$acta->codigo}.", ['Observación: '.$observacion, 'Corrija el registro y vuelva a cerrar las notas.']);
+
+        return $acta;
+    }
+
+    /** @param  list<array<string, mixed>>  $notas */
+    public function crear(Asignacion $asignacion, TipoActa $tipo, array $notas, User $autor, EstadoActa $estado = EstadoActa::BORRADOR, ?string $motivo = null): Acta
+    {
+        return Acta::create([
+            'asignacion_id' => $asignacion->id, 'codigo' => $this->codigo($asignacion, $tipo), 'tipo' => $tipo, 'estado' => $estado,
+            'notas' => $notas, 'motivo' => $motivo, 'generada_por' => $autor->id,
+        ] + ($estado === EstadoActa::APROBADA ? ['revisada_por' => $autor->id, 'revisada_en' => now()] : []));
+    }
+
+    /** ACTA-<período>-<curso en Matrícula o L+id local>-<sección>-<R|REC|RECT><n>: único y aceptado por la API (A-Z, 0-9, guiones). */
+    public function codigo(Asignacion $asignacion, TipoActa $tipo): string
+    {
+        $asignacion->loadMissing(['periodo', 'curso']);
+        $curso = $asignacion->curso->ref_id ?? 'L'.$asignacion->curso->id;
+        $n = Acta::where('asignacion_id', $asignacion->id)->where('tipo', $tipo->value)->count() + 1;
+
+        return strtoupper("ACTA-{$asignacion->periodo->nombre}-{$curso}-{$asignacion->seccion}-{$tipo->sufijo()}{$n}");
+    }
+
+    /** Fila de la foto del acta. */
+    public function fila($matriculado, int $nota, ?ResultadoNota $resultado = null): array
+    {
+        $aprobatoria = (int) config('academico.reglas.nota_aprobatoria');
+        $condicion = $resultado?->condicion === CondicionNota::DPI ? CondicionNota::DPI : ($nota >= $aprobatoria ? CondicionNota::APROBADO : CondicionNota::DESAPROBADO);
+
+        return [
+            'matriculado_id' => $matriculado->id, 'dni' => $matriculado->estudiante->dni,
+            'apellidos' => $matriculado->estudiante->apellidos, 'nombres' => $matriculado->estudiante->nombres,
+            'nota' => $nota, 'condicion' => $condicion->value,
+            'inasistencia' => $resultado?->inasistencia, 'recupera' => (bool) $resultado?->puedeRecuperar,
+        ];
+    }
+
+    private function exigirBorrador(Acta $acta): void
+    {
+        if ($acta->estado !== EstadoActa::BORRADOR) {
+            throw new ReglaNegocioException("El acta {$acta->codigo} está «{$acta->estado->label()}»: ya fue revisada.");
+        }
+    }
+
+    /** @param  list<string>  $lineas */
+    private function avisarDocente(Acta $acta, string $primera, array $lineas): void
+    {
+        $docente = $acta->asignacion->docente()->with('user')->first();
+        try {
+            NotificacionService::enviar($docente->user->email, new Aviso('Acta '.$acta->codigo, $docente->nombreCompleto(), [$primera, ...$lineas], route('actas.curso', $acta->asignacion_id), 'Ver el curso'));
+        } catch (\Throwable $e) {
+            Log::error('No se pudo avisar al docente sobre el acta', ['acta' => $acta->id, 'error' => $e->getMessage()]);
+        }
+    }
+}
