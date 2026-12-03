@@ -9,11 +9,11 @@
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
 2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. Seguir con la **Fase 5**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
+3. Seguir con la **Fase 6**, tarea por tarea, y registrar cada una en la bitácora al terminarla (commit + push).
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
-## Estado al 2026-12-02 (fin de la Fase 4)
+## Estado al 2026-12-02 (fin de la Fase 5)
 
 | Fase | Qué | Estado |
 |---|---|---|
@@ -22,8 +22,8 @@
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
 | 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
 | 4 | Docente: evaluaciones, calificaciones y asistencia | ✅ Hecha: commits `1a130b3`, `ca6f868`, `c154365`, `9df219f`, `4850f0d`; 78 pruebas |
-| 5 | Recuperación, actas y envío a Matrícula | 🔄 En curso |
-| 6 | Reportes, documentación, despliegue | ⬜ Pendiente |
+| 5 | Recuperación, actas y envío a Matrícula | ✅ Hecha: commits `5fe0a43`, `52893e2`, `bac7e1b`, `3f3f629`; 91 pruebas; probada de punta a punta contra la API real de Matrícula en local |
+| 6 | Reportes, documentación, despliegue | ⏭️ Siguiente |
 
 ## Lista de tareas
 
@@ -66,11 +66,11 @@
 - [x] Sesiones y asistencia; > 30 % de faltas → DPI nota 00 (RA-03) — commit `9df219f`
 - [x] `CalculoNotasService` (promedio, redondeo ≥ 0,5, condición) + registro auxiliar PDF — commit `4850f0d`
 
-### Fase 5 — Recuperación y actas
+### Fase 5 — Recuperación y actas ✅
 - [x] Recuperación (rango configurable, por defecto 10–12; RA-04) — commit `52893e2`
 - [x] Cierre de notas → acta PDF → aprobación del jefe → envío (`EnvioActaService`, idempotente, reintento) (RA-06) — commit `5fe0a43`
 - [x] Acta rectificatoria (solo jefe, con motivo) — commit `bac7e1b`
-- [ ] Crear token en Matrícula con `php artisan integracion:token` al desplegar
+- [x] Crear token en Matrícula con `php artisan integracion:token` al desplegar — commit `3f3f629`
 
 ### Fase 6 — Reportes y entrega
 - [ ] Consolidado de notas, carga docente, asistencia (PDF y CSV)
@@ -163,6 +163,15 @@
   - `ActaService::vigentes()`: nota vigente de cada estudiante = la de la última acta aprobada o enviada (regular → recuperación → rectificatorias), para no pisar por error una nota de recuperación.
   - `ActaService::rectificar()`: solo la gestión (rutas `role:admin,jefe_academico`), motivo obligatorio (10–255 caracteres), solo las notas que cambian. El acta `…-RECT<n>` queda **aprobada con la firma de quien la emite** y se envía al momento (o queda para el reintento automático). Auditoría `rectificar_acta` con «DNI: antes → después» y el motivo; correo al docente.
   - Pantalla `/asignaciones/{id}/rectificar` (nota vigente, acta de origen, nota corregida, motivo) y botón «Rectificar» en la bandeja de actas para las actas aprobadas o enviadas. El PDF muestra el motivo.
+- **2026-12-02 · Fase 5.4 — Token e integración real.** Commit `3f3f629`. 91 pruebas.
+  - README: sección «Integración con el Sistema de Matrículas»: crear el token con `php artisan integracion:token "Sistema Académico"` (se ve una sola vez), `.env` (`MATRICULA_API_URL`, `MATRICULA_API_TOKEN`), `config:cache`, cron `schedule:run`, revocar con `--revocar`, significado de 401, 403 y 409.
+  - **Prueba de punta a punta contra la API real de Matrícula** (bases SQLite demo en el scratchpad; Matrícula en `:8000`, Académico en `:8002`):
+    - Token creado con el comando: sin token → 401; con token → datos. Sincronización: 5 programas, 3 períodos, 180 cursos, 1 estudiante, 6 matriculados (tras confirmar la matrícula demo).
+    - Tres cursos con docente, horario, plantilla de evaluaciones, notas, asistencia, cierre, aprobación y envío: `ACTA-2026-2-151-A-R1`, `-155-A-R1`, `-156-A-R1`, todas «Enviada a Matrícula».
+    - Reenvío de la misma acta → `repetida: true`. Mismo código con otra nota → **409** con el mensaje de Matrícula.
+    - Recuperación 11 → 14 (`-155-A-REC1`) y rectificatoria 14 → 15 (`-156-A-RECT1`): en Matrícula quedaron las notas 16, 14 y 15 con `origen academico` y el código del acta; 5 registros `recibir_acta` en su auditoría.
+    - Capturas revisadas: bandeja de actas del jefe, pantalla de rectificación y pestaña «Cierre y actas» con la recuperación.
+  - Falta crear el token en **producción**, que se hace al desplegar (Fase 6), después de subir la actualización 8 de Matrícula.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
