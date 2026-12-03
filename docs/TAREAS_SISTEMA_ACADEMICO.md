@@ -74,7 +74,7 @@
 
 ### Fase 6 — Reportes y entrega
 - [x] Consolidado de notas, carga docente, asistencia (PDF y CSV) — commit `4305021`
-- [ ] README, `docs/DESPLIEGUE.md`, Pint, pruebas, capturas
+- [x] README, `docs/DESPLIEGUE.md`, Pint, pruebas, capturas — commit `f5f8a18`
 - [ ] Desplegar en subdominio (p. ej. `academico.navussync.com`), tag `v1.0`
 - [ ] Actualizar `REGISTRO_AUDITORIA.md`
 
@@ -178,6 +178,11 @@
   - **Carga docente** (período): docentes activos (y los que tienen cursos), cursos con sección, ciclo y horas; total frente al máximo (RA-07) y horas programadas en el horario.
   - **Asistencia por curso** (período y programa): sesiones, estudiantes, asistencia promedio, «en riesgo» (≥ 2/3 del límite sin llegar a DPI) y DPI; el CSV trae el detalle por estudiante; enlace al registro auxiliar de cada curso.
   - Capturas revisadas de las 3 pantallas y del PDF del consolidado.
+- **2026-12-02 · Fase 6.2 — Documentación y paquete.** Commit `f5f8a18`. 95 pruebas, Pint sin cambios.
+  - `docs/DESPLIEGUE.md`: Webuzo paso a paso. Orden: (0) Matrícula con la act. 8 y token creado con cron de un solo uso → (1–4) requisitos, zip, subdominio `academico`, base `USUARIO_academico` → (5) `.env` de producción → (6) cron único `migrate --force` + `academico:admin` + `optimize` → (7) cron permanente `schedule:run` cada minuto → (8) comprobaciones → (9) actualizaciones → (10) rotar el token.
+  - README: secciones «Reportes» y «Despliegue». `.htaccess` en la raíz (igual que Matrícula) por si el proyecto queda dentro de `public_html`.
+  - Comprobado: `php artisan optimize` (config, rutas, vistas) sin errores; el seeder se niega a correr en producción.
+  - **Paquete** `despliegue/sisacademico-deploy.zip` (28 MB): `git archive` del commit + `composer install --no-dev`, sin `tests/`, sin `.env` ni bases locales. Prueba de humo del mismo árbol en modo producción: 15 migraciones DONE, `academico:admin` da la contraseña temporal, `/login` y `/up` responden 200.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
