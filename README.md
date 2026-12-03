@@ -38,7 +38,7 @@ Matrícula es el dueño de programas, períodos, cursos, estudiantes y matrícul
    ```
    y `php artisan config:cache`.
 3. Probar: `php artisan academico:sincronizar` debe listar programas, períodos y cursos. Un 401 es token mal copiado o revocado; un 403, token sin la habilidad necesaria.
-4. Cron del hosting, cada minuto: `php artisan schedule:run` (sincronización diaria y reintento de actas pendientes cada 15 minutos con `academico:reenviar-actas`).
+4. Cron del hosting: `academico:reenviar-actas` cada 15 minutos y `academico:sincronizar` una vez al día (ver `docs/DESPLIEGUE.md` §7).
 
 **Cambiar o revocar el token:** `php artisan integracion:token "Sistema Académico" --revocar` en Matrícula (desactiva el cliente y borra sus tokens), crear uno nuevo y actualizar el `.env`. Hágalo si el token se expuso.
 
@@ -53,7 +53,7 @@ Menú «Reportes» (Unidad Académica), cada uno en pantalla, PDF y CSV para Exc
 - **Asistencia por curso**: sesiones, asistencia promedio, estudiantes en riesgo y DPI. El CSV trae el detalle por estudiante.
 
 ## Despliegue
-Paso a paso en `docs/DESPLIEGUE.md` (Webuzo, subdominio, base de datos, `.env`, cron de un solo uso, token de Matrícula, actualizaciones).
+Paso a paso en `docs/DESPLIEGUE.md`: Webuzo, subdominio, base de datos, `.env`, cron de un solo uso, token de Matrícula y actualizaciones. Antes de desplegar, lea `docs/ANALISIS_DESPLIEGUE.md` y corra `scripts/verificar-servidor.php` en el servidor. Las dependencias están fijadas a PHP 8.2 (`config.platform`) y el paquete se probó en PHP 8.3.
 
 ## Pruebas
 ```bash

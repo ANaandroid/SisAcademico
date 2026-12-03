@@ -4,7 +4,21 @@ Guía para publicar el Sistema Académico en un subdominio, por ejemplo `https:/
 
 > `USUARIO` es la cuenta del hosting (aparece en la ruta `/home/USUARIO/public_html`). PHP en Webuzo: `/usr/local/apps/php83/bin/php`.
 
-## 0. Antes de empezar: el Sistema de Matrículas
+> Análisis de las opciones (subdominio, carpeta, otro hosting) y riesgos: `docs/ANALISIS_DESPLIEGUE.md`.
+
+## 0. Antes de empezar: verificación del servidor y el Sistema de Matrículas
+
+**Verificación previa (no cambia nada).** Sube `scripts/verificar-servidor.php` a `/home/USUARIO/` y ejecútalo con un cron de un solo uso:
+```
+[ ! -f /home/USUARIO/verificacion.ok ] && ( /usr/local/apps/php83/bin/php /home/USUARIO/verificar-servidor.php ; touch /home/USUARIO/verificacion.ok ) >> /home/USUARIO/verificacion.log 2>&1
+```
+Revisa `verificacion.log` y borra el cron. Comprueba:
+- la versión de PHP y las extensiones;
+- que el servidor llegue a su propia API de Matrícula por HTTPS;
+- el DNS del subdominio;
+- el SMTP.
+
+Si dice **FALLA**, no sigas. Al terminar, borra el script, el log y el `.ok`.
 
 El Académico usa la API v1 de Matrícula, así que primero:
 
@@ -26,6 +40,8 @@ El Académico usa la API v1 de Matrícula, así que primero:
 
 ## 2. Generar el paquete (en la PC de desarrollo)
 
+Las dependencias están fijadas a PHP 8.2 (`config.platform.php` en `composer.json`), así que funcionan en el PHP 8.3 del hosting aunque la PC tenga una versión más nueva. **No** quites esa línea.
+
 ```bash
 composer install --no-dev --optimize-autoloader
 zip -r ../despliegue/sisacademico-deploy.zip . -x ".env" ".git/*" "tests/*" "node_modules/*" "storage/logs/*.log" "storage/app/private/*" "database/*.sqlite" ".phpunit.result.cache"
@@ -34,7 +50,8 @@ composer install   # vuelve a las dependencias de desarrollo
 
 ## 3. Subir y crear el subdominio
 
-1. **Administrador de archivos**: crea `/home/USUARIO/sisacademico`. Lo ideal es que esté **fuera** de `public_html`. Si va dentro, el `.htaccess` de la raíz bloquea `.env`, `vendor/` y `storage/`.
+1. **Administrador de archivos**: crea `/home/USUARIO/sisacademico`, **fuera** de `public_html`, igual que `sismatricula`. Así nada del proyecto, salvo `public/`, queda expuesto en la web.
+   - **No** pongas un `.htaccess` en la raíz del proyecto. En este hosting provocó un bucle de redirecciones (error 500, AH00124) en Matrícula, porque Apache también lee el `.htaccess` de la carpeta superior a `public/`.
 2. Sube `sisacademico-deploy.zip` y **extráelo** ahí. Da permisos 775 a `storage/` y `bootstrap/cache/`, con sus subcarpetas.
 3. **Dominio → Subdominios → Agregar**: `academico` de `navussync.com`, con la raíz del documento en `/home/USUARIO/sisacademico/public`.
 4. **MultiPHP Manager**: PHP 8.3 para el subdominio. **SSL**: emite el certificado y activa **Forzar HTTPS**.
@@ -44,7 +61,7 @@ composer install   # vuelve a las dependencias de desarrollo
 **Base de datos → Administrar**:
 
 1. Crea `USUARIO_academico` con cotejamiento `utf8mb4_unicode_ci`.
-2. Crea un usuario con contraseña segura y **todos los privilegios** sobre esa base.
+2. Crea un usuario **nuevo** (p. ej. `USUARIO_acad`) con contraseña segura y **todos los privilegios solo sobre esa base**. No reutilices el usuario de Matrícula: si se filtra la clave de un sistema, la base del otro queda a salvo.
 
 ## 5. `.env` en el servidor
 
@@ -101,6 +118,8 @@ CARGA_HORARIA_MAXIMA=24
 ```
 
 > El `.env` **nunca** se sube al repositorio.
+>
+> **No** pongas `SESSION_DOMAIN`. Así la cookie de sesión vale solo para `academico.navussync.com` y no se mezcla con la de Matrícula. El `APP_KEY` debe ser **distinto** del de Matrícula.
 
 ## 6. Crear las tablas y el primer administrador
 
@@ -114,17 +133,19 @@ cd /home/USUARIO/sisacademico && [ ! -f storage/logs/instalacion.ok ] && ( /usr/
 2. En `storage/logs/instalacion.log` comprueba que las migraciones digan DONE y copia la **contraseña temporal**. Luego **borra el log**.
 3. En producción **no** se cargan datos demo: el seeder se niega a correr.
 
-## 7. Tarea programada permanente
+## 7. Tareas programadas permanentes
 
-Un único cron, **cada minuto**:
+Dos cron directos, el mismo estilo que Matrícula. Corren el comando solo cuando toca, en vez de arrancar Laravel cada minuto:
 
 ```
-* * * * * cd /home/USUARIO/sisacademico && /usr/local/apps/php83/bin/php artisan schedule:run >> /dev/null 2>&1
+*/15 * * * * cd /home/USUARIO/sisacademico && /usr/local/apps/php83/bin/php artisan academico:reenviar-actas >> storage/logs/reenvio.log 2>&1
+0 6 * * *    cd /home/USUARIO/sisacademico && /usr/local/apps/php83/bin/php artisan academico:sincronizar >> storage/logs/sincronizacion.log 2>&1
 ```
 
-Ejecuta lo siguiente:
-- `academico:sincronizar` a las 05:30: importa programas, períodos, cursos y matriculados.
-- `academico:reenviar-actas` cada 15 minutos: reintenta las actas aprobadas que Matrícula no recibió.
+- **Reenvío** (cada 15 minutos): reintenta las actas aprobadas que Matrícula no recibió. Si no hay pendientes, no hace nada.
+- **Sincronización** (una vez al día): importa programas, períodos, cursos y matriculados. Da igual si el servidor usa hora UTC o de Lima: las 06:00 de uno u otro caen de madrugada en Perú, y sincronizar dos veces no duplica nada.
+
+Alternativa: un solo cron cada minuto con `php artisan schedule:run`. Solo funciona si el hosting no deshabilita `proc_open`; la verificación del paso 0 lo indica.
 
 ## 8. Puesta en marcha y comprobación
 
