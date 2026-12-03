@@ -73,7 +73,7 @@
 - [x] Crear token en Matrícula con `php artisan integracion:token` al desplegar — commit `3f3f629`
 
 ### Fase 6 — Reportes y entrega
-- [ ] Consolidado de notas, carga docente, asistencia (PDF y CSV)
+- [x] Consolidado de notas, carga docente, asistencia (PDF y CSV) — commit `4305021`
 - [ ] README, `docs/DESPLIEGUE.md`, Pint, pruebas, capturas
 - [ ] Desplegar en subdominio (p. ej. `academico.navussync.com`), tag `v1.0`
 - [ ] Actualizar `REGISTRO_AUDITORIA.md`
@@ -172,6 +172,12 @@
     - Recuperación 11 → 14 (`-155-A-REC1`) y rectificatoria 14 → 15 (`-156-A-RECT1`): en Matrícula quedaron las notas 16, 14 y 15 con `origen academico` y el código del acta; 5 registros `recibir_acta` en su auditoría.
     - Capturas revisadas: bandeja de actas del jefe, pantalla de rectificación y pestaña «Cierre y actas» con la recuperación.
   - Falta crear el token en **producción**, que se hace al desplegar (Fase 6), después de subir la actualización 8 de Matrícula.
+- **2026-12-02 · Fase 6.1 — Reportes.** Commit `4305021`. 95 pruebas (4 nuevas en `tests/Feature/ReporteTest.php`).
+  - Menú «Reportes» (solo gestión), `ReporteController` + `ReporteService`. Cada reporte en pantalla, PDF (dompdf con subconjunto de fuentes) y CSV para Excel (`App\Support\Csv`: UTF-8 con BOM, DNI como `="…"` para no perder ceros, textos que empiezan con `= + - @` se escapan). Auditoría `descargar_reporte` / `exportar_reporte`.
+  - **Consolidado de notas** (período, programa, ciclo): estudiantes × cursos; usa la **nota vigente de las actas** aprobadas o enviadas (incluye recuperación y rectificatorias) y, si el curso no tiene acta, la nota calculada marcada «P» (provisional). NM = no matriculado; promedio y n.º de cursos desaprobados.
+  - **Carga docente** (período): docentes activos (y los que tienen cursos), cursos con sección, ciclo y horas; total frente al máximo (RA-07) y horas programadas en el horario.
+  - **Asistencia por curso** (período y programa): sesiones, estudiantes, asistencia promedio, «en riesgo» (≥ 2/3 del límite sin llegar a DPI) y DPI; el CSV trae el detalle por estudiante; enlace al registro auxiliar de cada curso.
+  - Capturas revisadas de las 3 pantallas y del PDF del consolidado.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
