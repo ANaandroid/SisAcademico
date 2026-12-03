@@ -12,6 +12,7 @@ use App\Models\Asignacion;
 use App\Models\Periodo;
 use App\Services\Academico\ActaService;
 use App\Services\Academico\EnvioActaService;
+use App\Services\Academico\RecuperacionService;
 use App\Support\NotaEnLetras;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -42,7 +43,7 @@ class ActaController extends Controller
     }
 
     /** Pestaña «Actas» del registro del curso: vista previa del cierre y actas del curso. */
-    public function curso(Asignacion $asignacion): View
+    public function curso(Asignacion $asignacion, RecuperacionService $recuperacion): View
     {
         $this->authorize('ver', $asignacion);
         $asignacion->load(['periodo', 'curso.programa', 'docente', 'horarios', 'actas.revisor']);
@@ -51,6 +52,10 @@ class ActaController extends Controller
             'asignacion' => $asignacion,
             'problemas' => $asignacion->estaAbierta() ? $this->actas->problemasDeCierre($asignacion) : [],
             'puedeCerrar' => auth()->user()->can('editar', $asignacion),
+            'elegibles' => $recuperacion->elegibles($asignacion),
+            'notasRecuperacion' => $recuperacion->notas($asignacion),
+            'recuperacionAbierta' => $recuperacion->abierta($asignacion) && auth()->user()->can('recuperar', $asignacion),
+            'rango' => [config('academico.reglas.recuperacion_desde'), config('academico.reglas.recuperacion_hasta')],
         ]);
     }
 

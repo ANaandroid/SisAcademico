@@ -19,6 +19,7 @@ use App\Http\Controllers\NotaController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\ProgramaController;
+use App\Http\Controllers\RecuperacionController;
 use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\SilaboController;
 use App\Http\Controllers\UserController;
@@ -60,6 +61,8 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::delete('/sesiones/{sesion}', [AsistenciaController::class, 'destroy'])->name('asistencia.destroy');
     Route::get('/mis-cursos/{asignacion}/actas', [ActaController::class, 'curso'])->name('actas.curso');
     Route::post('/mis-cursos/{asignacion}/cerrar', [ActaController::class, 'cerrar'])->middleware('throttle:10,1')->name('actas.cerrar');
+    Route::put('/mis-cursos/{asignacion}/recuperacion', [RecuperacionController::class, 'guardar'])->name('recuperacion.guardar');
+    Route::post('/mis-cursos/{asignacion}/recuperacion/cerrar', [RecuperacionController::class, 'cerrar'])->middleware('throttle:10,1')->name('recuperacion.cerrar');
     Route::get('/actas/{acta}/pdf', [ActaController::class, 'pdf'])->middleware('throttle:30,1')->name('actas.pdf');
     Route::get('/mis-cursos/{asignacion}/registro.pdf', [RegistroController::class, 'pdf'])->middleware('throttle:20,1')->name('registro.pdf');
     Route::put('/evaluaciones/{evaluacion}', [EvaluacionController::class, 'update'])->name('evaluaciones.update');

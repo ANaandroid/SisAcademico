@@ -20,6 +20,12 @@ class AsignacionPolicy
         return $this->esSuya($usuario, $asignacion) && $asignacion->estaAbierta() && $asignacion->periodo->estaActivo();
     }
 
+    /** RA-04: la recuperación la registra el docente del curso (el servicio revisa el resto). */
+    public function recuperar(User $usuario, Asignacion $asignacion): bool
+    {
+        return $this->esSuya($usuario, $asignacion) && $asignacion->periodo->estaActivo();
+    }
+
     private function esSuya(User $usuario, Asignacion $asignacion): bool
     {
         return $usuario->tieneRol(Rol::DOCENTE) && $usuario->docente !== null && $asignacion->docente_id === $usuario->docente->id;
