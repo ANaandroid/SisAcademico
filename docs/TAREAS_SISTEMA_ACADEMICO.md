@@ -22,7 +22,7 @@
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
 | 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
 | 4 | Docente: evaluaciones, calificaciones y asistencia | ✅ Hecha: commits `1a130b3`, `ca6f868`, `c154365`, `9df219f`, `4850f0d`; 78 pruebas |
-| 5 | Recuperación, actas y envío a Matrícula | ⏭️ Siguiente |
+| 5 | Recuperación, actas y envío a Matrícula | 🔄 En curso |
 | 6 | Reportes, documentación, despliegue | ⬜ Pendiente |
 
 ## Lista de tareas
@@ -68,7 +68,7 @@
 
 ### Fase 5 — Recuperación y actas
 - [ ] Recuperación (rango configurable, por defecto 10–12; RA-04)
-- [ ] Cierre de notas → acta PDF → aprobación del jefe → envío (`EnvioActaService`, idempotente, reintento) (RA-06)
+- [x] Cierre de notas → acta PDF → aprobación del jefe → envío (`EnvioActaService`, idempotente, reintento) (RA-06) — commit `5fe0a43`
 - [ ] Acta rectificatoria (solo jefe, con motivo)
 - [ ] Crear token en Matrícula con `php artisan integracion:token` al desplegar
 
@@ -148,6 +148,12 @@
   - La grilla de notas muestra promedio, nota final (en rojo si < 13), condición, «faltan N» y «puede recuperar».
   - Registro auxiliar de evaluación y asistencia en PDF (`/mis-cursos/{id}/registro.pdf`, A4 horizontal): datos del curso, notas por evaluación, A/F/J y % de inasistencia, promedio, nota final, condición, leyenda, reglas, resumen y firma del docente. Fuente en subconjunto: 880 KB → 27 KB. Lo ven el docente y la gestión; auditoría `descargar_registro`.
 - **Fin de la Fase 4.** Las pestañas del registro del curso quedan completas (Estudiantes, Evaluaciones, Notas, Asistencia + PDF).
+- **2026-12-02 · Fase 5.2 — Cierre de notas, acta y envío** (se hizo antes que la 5.1 porque la recuperación parte del acta regular). Commit `5fe0a43`. 86 pruebas (8 nuevas en `tests/Feature/ActaTest.php`).
+  - Migración `2026_12_06_000001_create_actas_table`: código único, tipo (`TipoActa`: regular / recuperación / rectificatoria), estado (`EstadoActa`: por aprobar → aprobada → enviada, u observada), **foto fija de las notas** en JSON (DNI, nombres, nota, condición, % inasistencia, «recupera»), revisor, intentos, último error y respuesta de la API.
+  - `ActaService`: `problemasDeCierre()` (sin estudiantes, pesos ≠ 100 %, notas faltantes con nombres); `cerrarNotas()` toma la foto con `CalculoNotasService` y deja la asignación «Notas cerradas»; `aprobar()` / `observar()` (solo actas por aprobar; observar reabre el curso y avisa al docente por correo; al volver a cerrar se genera otro código). Código: `ACTA-<período>-<id del curso en Matrícula o L+id local>-<sección>-R<n>` (REC, RECT para los otros tipos), válido para la API.
+  - `EnvioActaService` (**RA-06**): `POST /api/v1/actas` solo con DNI y nota; idempotente (si ya está enviada no vuelve a llamar; Matrícula responde «repetida» si el código y las notas coinciden), candado por acta, el error queda en el acta (con el detalle por DNI del 422) y en la auditoría. Las actas de cursos o períodos locales se aprueban pero no se envían. Comando `academico:reenviar-actas`, programado cada 15 minutos.
+  - Pantallas: pestaña «Cierre y actas» del registro del curso (qué falta para cerrar, botón de cierre, actas del curso); bandeja **Actas** de la gestión (filtros, PDF, aprobar y enviar, observar con motivo, reintentar envío). Indicador «Actas por aprobar» en el inicio.
+  - PDF del acta (A4): número, datos del curso, nota en número y en letras, condición, resumen y firmas del docente y V.° B.° del jefe; marca de agua «BORRADOR» u «OBSERVADA» si no está aprobada.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
