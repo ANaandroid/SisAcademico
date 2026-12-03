@@ -9,9 +9,22 @@
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
 2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. Lo único que falta es la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20, después de leer `docs/ANALISIS_DESPLIEGUE.md` y responder sus 3 decisiones (§8). Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
+3. **Primero la «Tarea para mañana» de abajo (consulta con un profesional).** Lo único que falta del proyecto es la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20, después de leer `docs/ANALISIS_DESPLIEGUE.md` y responder sus 3 decisiones (§8). Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
+
+## 📌 Tarea para mañana (2026-12-03): consulta con un profesional antes de desplegar
+
+- [ ] **Enviar el documento de contexto** «Contexto para consulta: despliegue de Matrículas + Académico» (https://claude.ai/artifact/S8V6MeGyDC5S2MEzKLEsmx) a un profesional y pedirle consejo. Tiene los dos sistemas, el hosting, la arquitectura, el plan, los riesgos y 9 preguntas. No incluye claves.
+  - Antes de enviarlo, compartirlo desde el botón «Compartir»: ahora es privado.
+  - Alternativa: copiar el texto o exportarlo como PDF o Word.
+- [ ] **Traer sus respuestas** a la sesión: ajustar el plan (`docs/ANALISIS_DESPLIEGUE.md`, `plan-mejoras.md` §20) según sus consejos.
+- [ ] **Responder las 3 decisiones** de `docs/ANALISIS_DESPLIEGUE.md` §8:
+  1. ¿Subdominio `academico.navussync.com`?
+  2. ¿Restringir la API de Matrícula a la IP del servidor?
+  3. ¿Respaldo diario en el Académico?
+- [ ] Revisar en Webuzo los límites del plan: subdominios, bases de datos, espacio e inodos.
+- [ ] Recién después: verificación previa (`verificar-servidor.php`) y despliegue (6.3).
 
 ## Estado al 2026-12-02 (Fase 6 lista en local; falta el despliegue)
 
