@@ -21,6 +21,7 @@ use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\ProgramaController;
 use App\Http\Controllers\RecuperacionController;
 use App\Http\Controllers\RegistroController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\SilaboController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +81,13 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::post('/docentes/{docente}/enlace', [DocenteController::class, 'enlace'])->middleware('throttle:10,1')->name('docentes.enlace');
 
         Route::get('/avance', AvanceController::class)->name('avance');
+        // RF-A17: reportes (pantalla, PDF y CSV)
+        Route::prefix('reportes')->name('reportes.')->middleware('throttle:30,1')->group(function () {
+            Route::get('/', [ReporteController::class, 'index'])->name('index');
+            Route::get('/notas', [ReporteController::class, 'notas'])->name('notas');
+            Route::get('/carga-docente', [ReporteController::class, 'carga'])->name('carga');
+            Route::get('/asistencia', [ReporteController::class, 'asistencia'])->name('asistencia');
+        });
         // RF-A05: asignación de cursos a docentes
         Route::resource('asignaciones', AsignacionController::class)->except('show')->parameters(['asignaciones' => 'asignacion']);
         // RF-A06: horarios (cruces de docente y aula, RA-07)

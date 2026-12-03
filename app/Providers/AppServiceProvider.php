@@ -98,6 +98,7 @@ class AppServiceProvider extends ServiceProvider
                 ['text' => 'Horarios', 'route' => 'horarios.index', 'icon' => 'bi bi-calendar-week', 'can' => 'menu-gestion'],
                 ['text' => 'Sílabos', 'route' => 'silabos.index', 'icon' => 'bi bi-file-earmark-pdf', 'can' => 'menu-gestion'],
                 ['text' => 'Actas', 'route' => 'actas.index', 'icon' => 'bi bi-file-earmark-check', 'can' => 'menu-gestion'],
+                ['text' => 'Reportes', 'route' => 'reportes.index', 'icon' => 'bi bi-bar-chart-line', 'can' => 'menu-gestion', 'active' => ['reportes*']],
                 ['text' => 'Docentes', 'route' => 'docentes.index', 'icon' => 'bi bi-person-video3', 'can' => 'menu-gestion'],
                 ['text' => 'Sincronizar con Matrícula', 'route' => 'integracion.index', 'icon' => 'bi bi-arrow-repeat', 'can' => 'menu-gestion'],
 
