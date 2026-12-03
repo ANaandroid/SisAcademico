@@ -69,7 +69,7 @@
 ### Fase 5 — Recuperación y actas
 - [x] Recuperación (rango configurable, por defecto 10–12; RA-04) — commit `52893e2`
 - [x] Cierre de notas → acta PDF → aprobación del jefe → envío (`EnvioActaService`, idempotente, reintento) (RA-06) — commit `5fe0a43`
-- [ ] Acta rectificatoria (solo jefe, con motivo)
+- [x] Acta rectificatoria (solo jefe, con motivo) — commit `bac7e1b`
 - [ ] Crear token en Matrícula con `php artisan integracion:token` al desplegar
 
 ### Fase 6 — Reportes y entrega
@@ -159,6 +159,10 @@
   - `RecuperacionService`: **RA-04** tienen derecho los desaprobados del **acta regular aprobada o enviada** con nota final en el rango (`recuperacion_desde`–`recuperacion_hasta`, 10–12 por defecto; los DPI no). Guarda solo lo que cambia (vacío = no se presentó) y `cerrar()` genera el acta `…-REC<n>` por aprobar con quienes rindieron. Mientras haya un acta de recuperación por aprobar, aprobada o enviada, las notas ya no se cambian (si el jefe la observa, se reabre). Auditoría `guardar_recuperacion`, `cerrar_recuperacion`.
   - El acta de recuperación sigue el mismo camino (aprobar → enviar con `tipo: recuperacion`); en Matrícula la última nota recibida reemplaza a la del acta regular.
   - `AsignacionPolicy::recuperar` (solo el docente del curso, período activo). Sección «Evaluación de recuperación» en la pestaña «Cierre y actas».
+- **2026-12-02 · Fase 5.3 — Acta rectificatoria.** Commit `bac7e1b`. 91 pruebas (2 nuevas en `tests/Feature/RectificatoriaTest.php`).
+  - `ActaService::vigentes()`: nota vigente de cada estudiante = la de la última acta aprobada o enviada (regular → recuperación → rectificatorias), para no pisar por error una nota de recuperación.
+  - `ActaService::rectificar()`: solo la gestión (rutas `role:admin,jefe_academico`), motivo obligatorio (10–255 caracteres), solo las notas que cambian. El acta `…-RECT<n>` queda **aprobada con la firma de quien la emite** y se envía al momento (o queda para el reintento automático). Auditoría `rectificar_acta` con «DNI: antes → después» y el motivo; correo al docente.
+  - Pantalla `/asignaciones/{id}/rectificar` (nota vigente, acta de origen, nota corregida, motivo) y botón «Rectificar» en la bandeja de actas para las actas aprobadas o enviadas. El PDF muestra el motivo.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
