@@ -9,22 +9,64 @@
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
 2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. **Primero la «Tarea para mañana» de abajo (consulta con un profesional).** Lo único que falta del proyecto es la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20, después de leer `docs/ANALISIS_DESPLIEGUE.md` y responder sus 3 decisiones (§8). Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
+3. **Primero la «Fase 7 — Endurecimiento» de abajo** (consulta con el profesional ya hecha). Después, la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20, después de leer `docs/ANALISIS_DESPLIEGUE.md` y responder sus 3 decisiones (§8). Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
 4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
-## 📌 Tarea para mañana (2026-12-03): consulta con un profesional antes de desplegar
+## 📌 SIGUIENTE SESIÓN: Fase 7 — Endurecimiento antes del despliegue (decidido el 2026-12-03)
 
-- [ ] **Enviar el documento de contexto** «Contexto para consulta: despliegue de Matrículas + Académico» (https://claude.ai/artifact/S8V6MeGyDC5S2MEzKLEsmx) a un profesional y pedirle consejo. Tiene los dos sistemas, el hosting, la arquitectura, el plan, los riesgos y 9 preguntas. No incluye claves.
-  - Antes de enviarlo, compartirlo desde el botón «Compartir»: ahora es privado.
-  - Alternativa: copiar el texto o exportarlo como PDF o Word.
-- [ ] **Traer sus respuestas** a la sesión: ajustar el plan (`docs/ANALISIS_DESPLIEGUE.md`, `plan-mejoras.md` §20) según sus consejos.
-- [ ] **Responder las 3 decisiones** de `docs/ANALISIS_DESPLIEGUE.md` §8:
-  1. ¿Subdominio `academico.navussync.com`?
-  2. ¿Restringir la API de Matrícula a la IP del servidor?
-  3. ¿Respaldo diario en el Académico?
-- [ ] Revisar en Webuzo los límites del plan: subdominios, bases de datos, espacio e inodos.
-- [ ] Recién después: verificación previa (`verificar-servidor.php`) y despliegue (6.3).
+**Contexto.** El 2026-12-02 se preparó el doc de consulta https://claude.ai/artifact/S8V6MeGyDC5S2MEzKLEsmx. El 2026-12-03 el usuario trajo la revisión de un profesional:
+- Arquitectura **aprobada**: dos Laravel separados, dos subdominios, dos bases, API HTTPS + Sanctum, Matrícula dueña de los datos. No hace falta un VPS ahora.
+- Pero **NO desplegar** hasta corregir lo de abajo. Todos sus puntos se verificaron en el código y son ciertos.
+
+**Estado de la decisión:** falta que el usuario confirme «hacer los 9 cambios». No subir la act. 8 ni el Académico antes de terminarlos: los cambios 1–3 tocan Matrícula y deben ir dentro de la act. 8.
+
+Tareas, por orden de importancia:
+- [ ] **7.1 Orden de actas (grave).**
+  - Fallo: `sistema-matriculas/app/Services/NotaService.php` guarda siempre la última nota recibida. Una regular reintentada después de una rectificatoria (o de una recuperación) **pisa la corrección**.
+  - Matrícula: precedencia regular < recuperación < rectificatoria por estudiante, curso y período. Rechazar (409) un acta de menor precedencia si ya hay una superior.
+  - Académico: no permitir recuperar ni rectificar mientras haya un acta anterior del curso aprobada sin enviar, y enviar siempre en orden.
+  - Pruebas: rectificatoria primero y regular después nunca sobrescribe.
+- [ ] **7.2 `previa()` por cliente.** `sistema-matriculas/app/Services/ActaService.php:86` busca solo por código: filtrar también por `cliente_api_id` (otro cliente → 409).
+- [ ] **7.3 Seguridad de la API.**
+  - Allowlist de IP: config `API_IPS_PERMITIDAS` con 127.0.0.1 y 94.72.119.223, sin confiar en X-Forwarded-For. Prueba: otra IP → 403.
+  - **Token con caducidad** (p. ej. 90 días): `createToken(..., expiresAt)` y opción en `integracion:token`.
+  - Procedimiento de rotación: crear uno nuevo → `.env` → `optimize` → probar → revocar el viejo.
+- [ ] **7.4 Respaldo diario del Académico.** Adaptar `RespaldoService` de Matrícula (PHP puro), copia por correo fuera del hosting y **prueba de restauración** en otra base (`migrate:status` + conteos).
+- [ ] **7.5 Reintentos con límite.** `reenviarPendientes()` hoy reintenta todo, cada 15 min, para siempre.
+  - Máximo de intentos y espera creciente (backoff) según `intentos` y `updated_at`.
+  - Bloqueo global y aviso (correo al jefe o admin) cuando un acta supera N intentos.
+- [ ] **7.6 Paginación.** `MatriculaApiClient.php:54` corta en la página 100 sin avisar: debe fallar con un mensaje. Además:
+  - sincronizar el curso antes de cerrar el acta (padrón al día);
+  - opción de sincronizar cada 6 h durante la matrícula.
+- [ ] **7.7 Cron seguros** en `docs/DESPLIEGUE.md`, `ANALISIS_DESPLIEGUE.md` y `plan-mejoras.md` §20:
+  - `&&` en lugar de `;` (con `;` el `.ok` se crea aunque falle);
+  - `flock -n` (o `mkdir` como bloqueo) y `set -e`;
+  - `migrate --pretend` antes de migrar.
+  - **Matiz:** `--isolated` solo en actualizaciones. En la primera instalación falla porque la tabla de caché aún no existe.
+- [ ] **7.8 Prueba de punta a punta en MariaDB local** (XAMPP, puerto 3307) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
+  - Agregar a `verificar-servidor.php` la prueba `CURLOPT_RESOLVE matriculas.navussync.com:443:127.0.0.1`: debe dar 401. Si falla, usar la URL pública + allowlist.
+- [ ] **7.9 Regenerar zips:** act. 8 de Matrícula (con 7.1–7.3) y `sisacademico-deploy.zip`, más el registro de auditoría.
+
+Matices propios sobre la revisión:
+- Respaldos cifrados en S3 con retención 7/4/12 son ideales, pero quedan para después. El mínimo es diario + correo + restauración probada.
+- Staging en el hosting solo si el plan lo permite. Si no, en local.
+
+**Pendientes del usuario:**
+- Confirmar los 9 cambios.
+- Preguntar a SomosHosting si habilitan **SSH** y **`open_basedir` por subdominio**.
+- Revisar los límites del plan en Webuzo.
+- No subir nada todavía.
+- De antes: rotación de claves, borrar el cron `produccion-v14` y los usuarios de prueba de la demo.
+
+**Para después del despliegue** (recomendado por el profesional):
+- Monitor externo de `/up` en ambos sistemas y alerta de certificados.
+- healthchecks.io para los cron.
+- `LOG_LEVEL=warning`.
+- Alertas de actas atascadas y de respaldo fallido.
+- Revisión semanal de la auditoría.
+- Opcional: Sentry.
+- A futuro: cuenta separada o VPS si Matrícula se vuelve crítica (misma cuenta = mismo usuario Unix: si alguien vulnera el Académico, puede leer el `.env` de Matrícula).
 
 ## Estado al 2026-12-02 (Fase 6 lista en local; falta el despliegue)
 

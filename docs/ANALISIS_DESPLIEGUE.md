@@ -1,5 +1,7 @@
 # Análisis: la mejor forma de desplegar el Sistema Académico
 
+> **Actualización 2026-12-03:** un profesional revisó este plan. Aprobó la arquitectura, pero pidió corregir antes 9 puntos: orden de actas, cliente en `previa()`, allowlist de IP y caducidad del token, respaldo del Académico, reintentos con límite, paginación, cron con `&&` y `flock`, y una prueba en MariaDB. Detalle y estado: «Fase 7» en `TAREAS_SISTEMA_ACADEMICO.md`. Los comandos cron de este documento usan todavía `;`: **no usarlos así**.
+
 Fecha: 2026-12-02. Se basa en lo que ya funciona con Matrícula y en una revisión del hosting desde fuera (DNS, cabeceras y certificado). Los pasos concretos están en `docs/DESPLIEGUE.md`.
 
 ## 1. El hosting, tal como está hoy
