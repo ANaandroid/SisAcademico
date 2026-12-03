@@ -7,6 +7,7 @@ use App\Enums\Rol;
 use App\Enums\TipoActa;
 use App\Exceptions\ReglaNegocioException;
 use App\Http\Requests\MotivoRequest;
+use App\Http\Requests\RectificarRequest;
 use App\Models\Acta;
 use App\Models\Asignacion;
 use App\Models\Periodo;
@@ -110,6 +111,36 @@ class ActaController extends Controller
         }
 
         return back()->with('success', "Acta {$acta->codigo} enviada al Sistema de Matrículas.");
+    }
+
+    /** RA-06: formulario de la rectificatoria (solo gestión). */
+    public function rectificar(Asignacion $asignacion): View
+    {
+        $asignacion->load(['periodo', 'curso.programa', 'docente', 'horarios']);
+        $vigentes = $this->actas->vigentes($asignacion);
+        abort_if($vigentes === [], 404, 'El curso no tiene un acta aprobada.');
+
+        return view('actas.rectificar', ['asignacion' => $asignacion, 'vigentes' => $vigentes]);
+    }
+
+    public function guardarRectificacion(RectificarRequest $request, Asignacion $asignacion): RedirectResponse
+    {
+        try {
+            $acta = $this->actas->rectificar($asignacion, $request->user(), $request->input('notas'), $request->input('motivo'));
+        } catch (ReglaNegocioException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+        $destino = redirect()->route('actas.index', ['periodo_id' => $asignacion->periodo_id]);
+        if (! $acta->esEnviable()) {
+            return $destino->with('success', "Acta rectificatoria {$acta->codigo} emitida (curso local: no se envía).");
+        }
+        try {
+            $this->envio->enviar($acta);
+        } catch (ReglaNegocioException $e) {
+            return $destino->with('error', "Acta rectificatoria {$acta->codigo} emitida, pero no se envió: {$e->getMessage()} Se reintentará automáticamente.");
+        }
+
+        return $destino->with('success', "Acta rectificatoria {$acta->codigo} emitida y enviada al Sistema de Matrículas.");
     }
 
     public function pdf(Acta $acta): Response

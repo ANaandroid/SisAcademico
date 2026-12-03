@@ -10,6 +10,7 @@ use App\Exceptions\ReglaNegocioException;
 use App\Mail\Aviso;
 use App\Models\Acta;
 use App\Models\Asignacion;
+use App\Models\Matriculado;
 use App\Models\User;
 use App\Services\AuditoriaService;
 use App\Services\NotificacionService;
@@ -99,6 +100,65 @@ class ActaService
         return $acta;
     }
 
+    /**
+     * Nota vigente de cada estudiante: la de la última acta aprobada o enviada (regular → recuperación → rectificatorias).
+     *
+     * @return array<int, array<string, mixed>> matriculado_id => fila
+     */
+    public function vigentes(Asignacion $asignacion): array
+    {
+        $vigentes = [];
+        $asignacion->actas()->reorder('id')->whereIn('estado', [EstadoActa::APROBADA->value, EstadoActa::ENVIADA->value])->get()
+            ->each(function (Acta $acta) use (&$vigentes) {
+                foreach ($acta->notas as $fila) {
+                    $vigentes[$fila['matriculado_id']] = $fila + ['acta' => $acta->codigo];
+                }
+            });
+        uasort($vigentes, fn ($a, $b) => strcmp($a['apellidos'].' '.$a['nombres'], $b['apellidos'].' '.$b['nombres']));
+
+        return $vigentes;
+    }
+
+    /**
+     * RA-06: corrección posterior, solo el jefe y con motivo. Va solo con las notas que cambian y queda aprobada
+     * (la firma quien la hace); luego se envía a Matrícula, donde la última nota recibida reemplaza a la anterior.
+     *
+     * @param  array<int|string, mixed>  $notas  matriculado_id => nota nueva (vacío = sin cambio)
+     */
+    public function rectificar(Asignacion $asignacion, User $jefe, array $notas, string $motivo): Acta
+    {
+        $vigentes = $this->vigentes($asignacion);
+        if ($vigentes === []) {
+            throw new ReglaNegocioException('Solo se rectifica un curso con el acta aprobada.');
+        }
+        $cambios = [];
+        foreach ($notas as $id => $valor) {
+            if (! isset($vigentes[(int) $id])) {
+                throw new ReglaNegocioException('Solo se rectifican notas de estudiantes que figuran en las actas del curso.');
+            }
+            if ($valor !== null && $valor !== '' && (int) $valor !== (int) $vigentes[(int) $id]['nota']) {
+                $cambios[(int) $id] = (int) $valor;
+            }
+        }
+        if ($cambios === []) {
+            throw new ReglaNegocioException('No cambió ninguna nota: no hay nada que rectificar.');
+        }
+
+        $matriculados = Matriculado::with('estudiante')->findMany(array_keys($cambios))->keyBy('id');
+        $filas = collect($cambios)->map(fn ($nota, $id) => $this->fila($matriculados[$id], $nota))->sortBy(fn ($f) => $f['apellidos'].' '.$f['nombres'])->values()->all();
+        $detalle = collect($cambios)->map(fn ($nota, $id) => $vigentes[$id]['dni'].': '.$vigentes[$id]['nota'].' → '.$nota)->implode(', ');
+
+        $acta = DB::transaction(function () use ($asignacion, $jefe, $filas, $motivo, $detalle) {
+            $acta = $this->crear($asignacion, TipoActa::RECTIFICATORIA, $filas, $jefe, EstadoActa::APROBADA, $motivo);
+            $this->auditoria->registrar('rectificar_acta', $asignacion, "Acta {$acta->codigo} ({$detalle}). Motivo: {$motivo}");
+
+            return $acta;
+        });
+        $this->avisarDocente($acta, "La Unidad Académica emitió el acta rectificatoria {$acta->codigo} de su curso.", ['Cambios: '.$detalle.'.', 'Motivo: '.$motivo]);
+
+        return $acta;
+    }
+
     /** @param  list<array<string, mixed>>  $notas */
     public function crear(Asignacion $asignacion, TipoActa $tipo, array $notas, User $autor, EstadoActa $estado = EstadoActa::BORRADOR, ?string $motivo = null): Acta
     {
@@ -119,7 +179,7 @@ class ActaService
     }
 
     /** Fila de la foto del acta. */
-    public function fila($matriculado, int $nota, ?ResultadoNota $resultado = null): array
+    public function fila(Matriculado $matriculado, int $nota, ?ResultadoNota $resultado = null): array
     {
         $aprobatoria = (int) config('academico.reglas.nota_aprobatoria');
         $condicion = $resultado?->condicion === CondicionNota::DPI ? CondicionNota::DPI : ($nota >= $aprobatoria ? CondicionNota::APROBADO : CondicionNota::DESAPROBADO);

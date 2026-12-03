@@ -91,6 +91,8 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::get('/actas', [ActaController::class, 'index'])->name('actas.index');
         Route::patch('/actas/{acta}/aprobar', [ActaController::class, 'aprobar'])->middleware('throttle:30,1')->name('actas.aprobar');
         Route::patch('/actas/{acta}/observar', [ActaController::class, 'observar'])->name('actas.observar');
+        Route::get('/asignaciones/{asignacion}/rectificar', [ActaController::class, 'rectificar'])->name('actas.rectificar');
+        Route::post('/asignaciones/{asignacion}/rectificar', [ActaController::class, 'guardarRectificacion'])->middleware('throttle:10,1')->name('actas.rectificar.guardar');
         Route::post('/actas/{acta}/enviar', [ActaController::class, 'enviar'])->middleware('throttle:10,1')->name('actas.enviar');
         Route::patch('/silabos/{silabo}/aprobar', [SilaboController::class, 'aprobar'])->name('silabos.aprobar');
         Route::patch('/silabos/{silabo}/observar', [SilaboController::class, 'observar'])->name('silabos.observar');
