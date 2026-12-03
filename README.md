@@ -22,6 +22,30 @@ Usuarios demo: `admin@academico.test`, `jefe@academico.test`, `docente1@academic
 
 En producción el primer administrador se crea con `php artisan academico:admin correo@dominio` (muestra una contraseña temporal una sola vez).
 
+## Integración con el Sistema de Matrículas
+Matrícula es el dueño de programas, períodos, cursos, estudiantes y matrículas; el Académico los **importa** (`academico:sincronizar`, a diario a las 05:30 y con el botón «Sincronizar con Matrícula») y **devuelve las notas** en actas (`POST /api/v1/actas`).
+
+**Al desplegar (una sola vez):**
+1. Matrícula debe tener la API (actualización 8 o posterior). En su servidor: `php artisan migrate --force` y luego
+   ```bash
+   php artisan integracion:token "Sistema Académico"
+   ```
+   El token (`<id>|sismat_…`) se muestra **una sola vez**; en la base de Matrícula solo queda su hash.
+2. En el `.env` del Académico (nunca en git):
+   ```
+   MATRICULA_API_URL=https://<dominio-de-matricula>/api/v1
+   MATRICULA_API_TOKEN=<token>
+   ```
+   y `php artisan config:cache`.
+3. Probar: `php artisan academico:sincronizar` debe listar programas, períodos y cursos. Un 401 es token mal copiado o revocado; un 403, token sin la habilidad necesaria.
+4. Cron del hosting, cada minuto: `php artisan schedule:run` (sincronización diaria y reintento de actas pendientes cada 15 minutos con `academico:reenviar-actas`).
+
+**Cambiar o revocar el token:** `php artisan integracion:token "Sistema Académico" --revocar` en Matrícula (desactiva el cliente y borra sus tokens), crear uno nuevo y actualizar el `.env`. Hágalo si el token se expuso.
+
+**Qué pasa con las actas:** cada acta lleva un código único (`ACTA-<período>-<curso>-<sección>-R1`, `REC1` recuperación, `RECT1` rectificatoria). Reenviar la misma acta no duplica nada (Matrícula responde «repetida»); el mismo código con otras notas se rechaza (409); en Matrícula la última nota recibida reemplaza a la anterior. Si Matrícula no responde, el acta queda «Aprobada» con el error a la vista y se reintenta sola.
+
+**Prueba local de punta a punta:** Matrícula en `:8000` (`php artisan serve`) con datos demo y una matrícula confirmada, el token en el `.env` del Académico con `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1`, y el Académico en `:8001`.
+
 ## Pruebas
 ```bash
 php artisan test
