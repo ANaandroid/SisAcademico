@@ -19,7 +19,7 @@
 - Arquitectura **aprobada**: dos Laravel separados, dos subdominios, dos bases, API HTTPS + Sanctum, Matrícula dueña de los datos. No hace falta un VPS ahora.
 - Pero **NO desplegar** hasta corregir lo de abajo. Todos sus puntos se verificaron en el código y son ciertos.
 
-**Estado de la decisión:** el usuario confirmó «hacer los 9 cambios» el 2026-12-05. No subir la act. 8 ni el Académico antes de terminarlos: los cambios 1–3 tocan Matrícula y deben ir dentro de la act. 8.
+**Estado:** el usuario confirmó los 9 cambios el 2026-12-05 y la **Fase 7 quedó terminada** ese mismo día. Paquetes listos; el despliegue lo decide el usuario. No subir la act. 8 ni el Académico antes de terminarlos: los cambios 1–3 tocan Matrícula y deben ir dentro de la act. 8.
 
 Tareas, por orden de importancia:
 - [x] **7.1 Orden de actas (grave).** ✅ 2026-12-05
@@ -49,7 +49,7 @@ Tareas, por orden de importancia:
   - **Matiz:** `--isolated` solo en actualizaciones. En la primera instalación falla porque la tabla de caché aún no existe.
 - [x] **7.8 Prueba de punta a punta en MariaDB local** ✅ 2026-12-05 (MariaDB 11.8 en el puerto **3306**; el usuario `matriculas` solo tiene permisos sobre `bd_matriculas`, así que las bases de prueba las crea el usuario con root) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
   - Agregar a `verificar-servidor.php` la prueba `CURLOPT_RESOLVE matriculas.navussync.com:443:127.0.0.1`: debe dar 401. Si falla, usar la URL pública + allowlist.
-- [ ] **7.9 Regenerar zips:** act. 8 de Matrícula (con 7.1–7.3) y `sisacademico-deploy.zip`, más el registro de auditoría.
+- [x] **7.9 Regenerar zips:** ✅ 2026-12-05 — act. 8 de Matrícula (con 7.1–7.3) y `sisacademico-deploy.zip`, más el registro de auditoría.
 
 Matices propios sobre la revisión:
 - Respaldos cifrados en S3 con retención 7/4/12 son ideales, pero quedan para después. El mínimo es diario + correo + restauración probada.
@@ -312,6 +312,17 @@ Matices propios sobre la revisión:
   - **Matrícula apagada:** no deja cerrar notas y la asignación sigue abierta. Con un acta aprobada sin enviar: intento 1 falla, el próximo queda en 15 min, el cron la deja «esperando su turno»; con Matrícula encendida y vencida la espera, se envía.
   - **IP:** por la IP de red con un token **válido** → 403 con la IP; el mismo token desde 127.0.0.1 → 200.
   - Limpieza: `config:clear` en los dos, servidor apagado, token borrado del scratchpad, `.env` idénticos (MD5). Las bases `staging_*` quedan para repetir la prueba.
+- **2026-12-05 · Fase 7.9 — Paquetes y registro.** Fase 7 terminada.
+  - `despliegue/sismatricula-actualizacion-8.zip`: cambios desde v1.4 hasta `74dfb44` (34 archivos, sin `tests/`) + `vendor/` sin dependencias de desarrollo. SHA-256 `5d07aa3d…5ce0`.
+  - `despliegue/sisacademico-deploy.zip`: `ad8c6aa` sin `tests/`, `.env`, bases locales ni `scripts/prueba-punta-a-punta.php`. SHA-256 `8fb1b0f9…97d5`.
+  - Los anteriores quedaron en el scratchpad de la sesión.
+  - **Simulación en modo producción con las guías** (MariaDB):
+    - v1.4 + zip de la act. 8 + cron «revisar» y «aplicar»;
+    - instalación del Académico desde cero + cron de prueba de respaldo.
+    - Todo OK (detalle en `REGISTRO_AUDITORIA.md` §14.1).
+  - **Fallo encontrado:** `migrate --pretend` se cancela en producción sin `--force` (pide confirmación y el cron no responde). Corregido en `DESPLIEGUE.md` y `plan-mejoras.md` §20 (commit `ad8c6aa`).
+  - Docker no estaba disponible para repetir la prueba en PHP 8.3; `platform_check.php` exige ≥ 8.2 en los dos paquetes.
+  - `REGISTRO_AUDITORIA.md` §14 y §14.1 (y la copia de la raíz), y pendientes §10 al día.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
