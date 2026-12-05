@@ -19,15 +19,15 @@
 - Arquitectura **aprobada**: dos Laravel separados, dos subdominios, dos bases, API HTTPS + Sanctum, Matrícula dueña de los datos. No hace falta un VPS ahora.
 - Pero **NO desplegar** hasta corregir lo de abajo. Todos sus puntos se verificaron en el código y son ciertos.
 
-**Estado de la decisión:** falta que el usuario confirme «hacer los 9 cambios». No subir la act. 8 ni el Académico antes de terminarlos: los cambios 1–3 tocan Matrícula y deben ir dentro de la act. 8.
+**Estado de la decisión:** el usuario confirmó «hacer los 9 cambios» el 2026-12-05. No subir la act. 8 ni el Académico antes de terminarlos: los cambios 1–3 tocan Matrícula y deben ir dentro de la act. 8.
 
 Tareas, por orden de importancia:
-- [ ] **7.1 Orden de actas (grave).**
+- [x] **7.1 Orden de actas (grave).** ✅ 2026-12-05
   - Fallo: `sistema-matriculas/app/Services/NotaService.php` guarda siempre la última nota recibida. Una regular reintentada después de una rectificatoria (o de una recuperación) **pisa la corrección**.
   - Matrícula: precedencia regular < recuperación < rectificatoria por estudiante, curso y período. Rechazar (409) un acta de menor precedencia si ya hay una superior.
   - Académico: no permitir recuperar ni rectificar mientras haya un acta anterior del curso aprobada sin enviar, y enviar siempre en orden.
   - Pruebas: rectificatoria primero y regular después nunca sobrescribe.
-- [ ] **7.2 `previa()` por cliente.** `sistema-matriculas/app/Services/ActaService.php:86` busca solo por código: filtrar también por `cliente_api_id` (otro cliente → 409).
+- [x] **7.2 `previa()` por cliente.** ✅ 2026-12-05 `sistema-matriculas/app/Services/ActaService.php:86` busca solo por código: filtrar también por `cliente_api_id` (otro cliente → 409).
 - [ ] **7.3 Seguridad de la API.**
   - Allowlist de IP: config `API_IPS_PERMITIDAS` con 127.0.0.1 y 94.72.119.223, sin confiar en X-Forwarded-For. Prueba: otra IP → 403.
   - **Token con caducidad** (p. ej. 90 días): `createToken(..., expiresAt)` y opción en `integracion:token`.
@@ -254,6 +254,11 @@ Matices propios sobre la revisión:
   - `scripts/verificar-servidor.php`: verificación previa por cron único. Revisa PHP, extensiones, `disable_functions`, disco, conexión HTTPS del servidor a su propia API, DNS del subdominio y SMTP. Copia en `despliegue/`.
   - Paquete `despliegue/sisacademico-deploy.zip` regenerado. Prueba de humo en PHP 8.3: 15 migraciones, administrador creado, `/login` y `/up` responden 200.
   - `plan-mejoras.md` §20 y `REGISTRO_AUDITORIA.md` actualizados (commit `eaee54a` en Matrícula).
+- **2026-12-05 · Fase 7.1 y 7.2 — Orden de actas y código por cliente.** El usuario confirmó los 9 cambios.
+  - Matrícula (`ActaService`): precedencia regular < recuperación < rectificatoria por estudiante, curso y período (el orden sale de `ActaRequest::TIPOS`). Si un estudiante ya tiene una nota de un acta de mayor precedencia, el acta entera se rechaza con 409 y el detalle por DNI (todo o nada: tampoco queda el registro en `actas_recibidas`). Dos rectificatorias seguidas sí se reemplazan. Las notas manuales de Secretaría no entran en la precedencia.
+  - Matrícula (7.2): `previa()` compara también `cliente_api_id`; el código de otro cliente da 409.
+  - Académico: `ActaService::exigirSinActasPendientes()` impide rectificar o cerrar la recuperación mientras haya un acta del curso por aprobar o aprobada sin enviar. `EnvioActaService::enviar()` no envía un acta si hay una anterior del mismo curso aprobada sin enviar; el reintento programado las manda en orden de `id`.
+  - Pruebas: Matrícula 108 (3 nuevas: rectificatoria antes que la regular, recuperación antes que la regular, código de otro cliente); Académico 96 (1 nueva: rectificar bloqueado y envío en orden). Pint sin cambios.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

@@ -82,6 +82,7 @@ class RecuperacionService
     public function cerrar(Asignacion $asignacion, User $docente): Acta
     {
         $this->exigirAbierta($asignacion);
+        $this->actas->exigirSinActasPendientes($asignacion, 'cerrar la recuperación');
         $notas = $this->notas($asignacion);
         if ($notas === []) {
             throw new ReglaNegocioException('Registre al menos una nota de recuperación antes de cerrar.');

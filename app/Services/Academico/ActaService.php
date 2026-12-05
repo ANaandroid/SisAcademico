@@ -120,13 +120,28 @@ class ActaService
     }
 
     /**
+     * Las actas llegan a Matrícula en el orden en que se emiten. Mientras una acta aprobada del curso no se haya
+     * enviado (o una esté por aprobar), no se emite otra encima: si no, la nueva podría llegar antes que la vieja.
+     */
+    public function exigirSinActasPendientes(Asignacion $asignacion, string $accion): void
+    {
+        $pendiente = $asignacion->actas()->reorder('id')->whereIn('estado', [EstadoActa::BORRADOR->value, EstadoActa::APROBADA->value])->get()
+            ->first(fn (Acta $a) => $a->estado === EstadoActa::BORRADOR || $a->pendienteDeEnvio());
+        if ($pendiente) {
+            throw new ReglaNegocioException("No se puede {$accion}: el acta {$pendiente->codigo} está «{$pendiente->estado->label()}»"
+                .($pendiente->estado === EstadoActa::APROBADA ? ' y aún no llega al Sistema de Matrículas. Envíela primero.' : '. Primero debe aprobarse u observarse.'));
+        }
+    }
+
+    /**
      * RA-06: corrección posterior, solo el jefe y con motivo. Va solo con las notas que cambian y queda aprobada
-     * (la firma quien la hace); luego se envía a Matrícula, donde la última nota recibida reemplaza a la anterior.
+     * (la firma quien la hace); luego se envía a Matrícula, que no deja que un acta anterior la pise.
      *
      * @param  array<int|string, mixed>  $notas  matriculado_id => nota nueva (vacío = sin cambio)
      */
     public function rectificar(Asignacion $asignacion, User $jefe, array $notas, string $motivo): Acta
     {
+        $this->exigirSinActasPendientes($asignacion, 'rectificar');
         $vigentes = $this->vigentes($asignacion);
         if ($vigentes === []) {
             throw new ReglaNegocioException('Solo se rectifica un curso con el acta aprobada.');

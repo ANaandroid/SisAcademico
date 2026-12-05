@@ -6,6 +6,7 @@ use App\Enums\EstadoActa;
 use App\Enums\OrigenDato;
 use App\Enums\Rol;
 use App\Enums\TipoActa;
+use App\Exceptions\ReglaNegocioException;
 use App\Mail\Aviso;
 use App\Models\Acta;
 use App\Models\Asignacion;
@@ -17,6 +18,7 @@ use App\Models\Matriculado;
 use App\Models\Periodo;
 use App\Models\Programa;
 use App\Models\User;
+use App\Services\Academico\EnvioActaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -90,6 +92,33 @@ class RectificatoriaTest extends TestCase
         Mail::assertSent(Aviso::class, fn (Aviso $m) => $m->hasTo($this->docente->user->email) && str_contains($m->lineas[0], 'rectificatoria'));
 
         $this->get($this->url())->assertSeeInOrder(['Prueba ana', '17', 'ACTA-2026-2-13-A-RECT1']);
+    }
+
+    public function test_no_se_rectifica_ni_se_envia_fuera_de_orden_si_un_acta_anterior_no_llego(): void
+    {
+        // Simula que la regular y la de recuperación no llegaron a Matrícula (se cayó la conexión).
+        Acta::query()->update(['estado' => EstadoActa::APROBADA->value]);
+        [$regular, $recuperacion] = [Acta::where('tipo', 'regular')->firstOrFail(), Acta::where('tipo', 'recuperacion')->firstOrFail()];
+
+        $this->actingAs($this->jefe)->post($this->url(), ['notas' => [$this->m['ana']->id => '17'], 'motivo' => 'Error de transcripción en el examen final'])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, "el acta {$regular->codigo}") && str_contains($m, 'Envíela primero'));
+        $this->assertSame(0, Acta::where('tipo', 'rectificatoria')->count());
+
+        $this->expectsReglaNegocio(fn () => app(EnvioActaService::class)->enviar($recuperacion), "Primero debe enviarse el acta {$regular->codigo}");
+
+        // El reintento programado las manda en orden: regular y luego recuperación.
+        $this->assertSame(['enviadas' => 2, 'errores' => 0], app(EnvioActaService::class)->reenviarPendientes());
+        $this->assertSame(['regular', 'recuperacion'], collect(Http::recorded())->map(fn ($par) => $par[0]['tipo'])->take(-2)->values()->all());
+    }
+
+    private function expectsReglaNegocio(callable $accion, string $mensaje): void
+    {
+        try {
+            $accion();
+            $this->fail('Se esperaba una ReglaNegocioException.');
+        } catch (ReglaNegocioException $e) {
+            $this->assertStringContainsString($mensaje, $e->getMessage());
+        }
     }
 
     public function test_solo_la_gestion_rectifica(): void

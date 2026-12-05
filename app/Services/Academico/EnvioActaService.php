@@ -31,6 +31,12 @@ class EnvioActaService
         if (! $acta->esEnviable()) {
             throw new ReglaNegocioException('Este curso o período es local (registrado sin conexión): el acta no se envía al Sistema de Matrículas.');
         }
+        // En orden: un acta anterior del mismo curso que no llegó a Matrícula va primero.
+        $anterior = Acta::where('asignacion_id', $acta->asignacion_id)->where('id', '<', $acta->id)
+            ->where('estado', EstadoActa::APROBADA->value)->orderBy('id')->first();
+        if ($anterior) {
+            throw new ReglaNegocioException("Primero debe enviarse el acta {$anterior->codigo}, que es anterior.");
+        }
         $candado = Cache::lock("envio-acta-{$acta->id}", 60);
         if (! $candado->get()) {
             throw new ReglaNegocioException('El acta se está enviando en este momento. Espere un momento.');
