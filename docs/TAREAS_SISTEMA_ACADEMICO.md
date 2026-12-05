@@ -323,6 +323,7 @@ Matices propios sobre la revisión:
   - **Fallo encontrado:** `migrate --pretend` se cancela en producción sin `--force` (pide confirmación y el cron no responde). Corregido en `DESPLIEGUE.md` y `plan-mejoras.md` §20 (commit `ad8c6aa`).
   - Docker no estaba disponible para repetir la prueba en PHP 8.3; `platform_check.php` exige ≥ 8.2 en los dos paquetes.
   - `REGISTRO_AUDITORIA.md` §14 y §14.1 (y la copia de la raíz), y pendientes §10 al día.
+- **2026-12-05 · Push a GitHub** (pedido del usuario): SisMatricula `eaee54a..b18ad0e` y SisAcademico `a7ca8c5..ba7bcde`. Los dos repos son privados; se revisó que lo subido no tuviera claves. Falta que el usuario pregunte a SomosHosting por SSH y `open_basedir`.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
