@@ -35,7 +35,8 @@
                     <td><x-badge :estado="$a->estado" />
                         @if ($a->revisor)<div class="small text-muted">{{ $a->revisor->name }}</div>@endif
                         @if ($a->observacion)<div class="small text-danger-emphasis">{{ $a->observacion }}</div>@endif
-                        @if ($a->pendienteDeEnvio() && $a->ultimo_error)<div class="small text-danger" title="{{ $a->ultimo_error }}"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ \Illuminate\Support\Str::limit($a->ultimo_error, 90) }} ({{ $a->intentos }} intento(s))</div>@endif
+                        @if ($a->pendienteDeEnvio() && $a->ultimo_error)<div class="small text-danger" title="{{ $a->ultimo_error }}"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ \Illuminate\Support\Str::limit($a->ultimo_error, 90) }} ({{ $a->intentos }} intento(s))</div>
+                            <div class="small {{ $a->envioDetenido() ? 'text-danger fw-semibold' : 'text-muted' }}">{{ $a->envioDetenido() ? 'Envío automático detenido: use «Reintentar envío».' : ($a->proximo_intento_en ? 'Próximo intento automático: '.$a->proximo_intento_en->format('d/m H:i') : '') }}</div>@endif
                         @if ($a->estado === \App\Enums\EstadoActa::APROBADA && ! $a->esEnviable())<div class="small text-muted">Curso local: no se envía</div>@endif
                     </td>
                     <td class="text-end text-nowrap">

@@ -107,7 +107,8 @@ class RectificatoriaTest extends TestCase
         $this->expectsReglaNegocio(fn () => app(EnvioActaService::class)->enviar($recuperacion), "Primero debe enviarse el acta {$regular->codigo}");
 
         // El reintento programado las manda en orden: regular y luego recuperación.
-        $this->assertSame(['enviadas' => 2, 'errores' => 0], app(EnvioActaService::class)->reenviarPendientes());
+        $r = app(EnvioActaService::class)->reenviarPendientes();
+        $this->assertSame([2, 0], [$r['enviadas'], $r['errores']]);
         $this->assertSame(['regular', 'recuperacion'], collect(Http::recorded())->map(fn ($par) => $par[0]['tipo'])->take(-2)->values()->all());
     }
 

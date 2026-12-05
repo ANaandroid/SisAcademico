@@ -33,7 +33,7 @@ Tareas, por orden de importancia:
   - **Token con caducidad** (p. ej. 90 días): `createToken(..., expiresAt)` y opción en `integracion:token`.
   - Procedimiento de rotación: crear uno nuevo → `.env` → `optimize` → probar → revocar el viejo.
 - [x] **7.4 Respaldo diario del Académico.** ✅ 2026-12-05 (falta probarlo en MariaDB: va en la 7.8) Adaptar `RespaldoService` de Matrícula (PHP puro), copia por correo fuera del hosting y **prueba de restauración** en otra base (`migrate:status` + conteos).
-- [ ] **7.5 Reintentos con límite.** `reenviarPendientes()` hoy reintenta todo, cada 15 min, para siempre.
+- [x] **7.5 Reintentos con límite.** ✅ 2026-12-05 `reenviarPendientes()` hoy reintenta todo, cada 15 min, para siempre.
   - Máximo de intentos y espera creciente (backoff) según `intentos` y `updated_at`.
   - Bloqueo global y aviso (correo al jefe o admin) cuando un acta supera N intentos.
 - [ ] **7.6 Paginación.** `MatriculaApiClient.php:54` corta en la página 100 sin avisar: debe fallar con un mensaje. Además:
@@ -272,6 +272,11 @@ Matices propios sobre la revisión:
   - `respaldo:crear` programado a las 02:15; si falla, avisa por correo a `RESPALDO_CORREO` y termina con código 1.
   - Pruebas: 103 (6 nuevas en `RespaldoTest`: volcado con conteos, rotación y correo, aviso de fallo, restauración comprobada y base vaciada, archivo dañado rechazado, nunca sobre producción). Pint sin cambios.
   - Pendiente para la 7.8: probarlo en MariaDB. El MariaDB local está en el puerto 3306, no en el 3307.
+- **2026-12-05 · Fase 7.5 — Reintentos con límite.**
+  - Migración `2026_12_07_000001`: `actas.proximo_intento_en` y `actas.detenida_en`.
+  - `EnvioActaService`: tras cada fallo espera 15, 30, 60… minutos (tope 6 h, `reintento_*` en `config/academico.php`). Al llegar a `ACTAS_MAX_INTENTOS` (12 por defecto), o ante un **409** de Matrícula (no se arregla reintentando), el envío automático se detiene. Se avisa una sola vez por correo al jefe académico y a los administradores activos, y queda `acta_detenida` en la auditoría. El botón «Reintentar envío» sigue sirviendo y, si sale bien, limpia el estado.
+  - `reenviarPendientes()` usa un candado global (`reenviar-actas`, 15 min), salta las actas en espera y las detenidas, e informa `en_espera`, `detenidas` y `ocupado`. La lista de actas muestra el próximo intento o «Envío automático detenido».
+  - Pruebas: 106 (3 nuevas: espera creciente con tope y aviso al detenerse, 409 que detiene y botón que reanuda, dos reenvíos a la vez). Se ajustó la prueba de reintento (ahora espera 15 min). Pint aplicado.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

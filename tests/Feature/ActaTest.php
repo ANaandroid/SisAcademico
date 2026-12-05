@@ -19,8 +19,10 @@ use App\Models\Programa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /** RF-A14 y RA-06: cierre de notas → acta → aprobación del jefe → envío idempotente a Matrícula. */
@@ -132,10 +134,76 @@ class ActaTest extends TestCase
         $this->assertTrue($acta->pendienteDeEnvio());
         $this->get('/actas')->assertSee('Reintentar envío');
 
-        // El comando programado lo reintenta; Matrícula responde «repetida» y no duplica.
+        // El comando programado espera su turno (15 min tras el primer fallo) y luego lo reintenta;
+        // Matrícula responde «repetida» y no duplica.
+        $this->artisan('academico:reenviar-actas')->expectsOutputToContain('esperando su turno: 1')->assertSuccessful();
+        $this->travel(16)->minutes();
         $this->artisan('academico:reenviar-actas')->expectsOutputToContain('Actas enviadas: 1')->assertSuccessful();
         $this->assertSame(EstadoActa::ENVIADA, $acta->refresh()->estado);
         $this->assertTrue(Auditoria::where('accion', 'enviar_acta')->where('detalle', 'like', '%no se duplicó%')->exists());
+    }
+
+    public function test_los_reintentos_esperan_cada_vez_mas_y_se_detienen_con_aviso(): void
+    {
+        Sleep::fake();
+        config(['academico.matricula.max_intentos' => 3]);
+        Http::fake(['matricula.test/*' => Http::response(['message' => 'error'], 500)]);
+        $this->usuario(Rol::ADMIN);
+        $this->cerrar();
+        $acta = Acta::firstOrFail();
+        $this->actingAs($this->jefe)->patch("/actas/{$acta->id}/aprobar"); // intento 1
+
+        $this->assertEquals(now()->addMinutes(15)->startOfMinute(), $acta->refresh()->proximo_intento_en->startOfMinute());
+        $this->travel(16)->minutes();
+        $this->artisan('academico:reenviar-actas')->assertFailed(); // intento 2 → espera 30 min
+        $this->assertSame(2, $acta->refresh()->intentos);
+        $this->assertEquals(now()->addMinutes(30)->startOfMinute(), $acta->proximo_intento_en->startOfMinute());
+
+        $this->travel(20)->minutes();
+        $this->artisan('academico:reenviar-actas')->expectsOutputToContain('esperando su turno: 1')->assertSuccessful();
+        $this->assertSame(2, $acta->refresh()->intentos);
+
+        $this->travel(11)->minutes();
+        $this->artisan('academico:reenviar-actas')->assertFailed(); // intento 3 = máximo → se detiene
+        $this->assertTrue($acta->refresh()->envioDetenido());
+        $this->assertNull($acta->proximo_intento_en);
+        Mail::assertSent(Aviso::class, fn (Aviso $m) => $m->hasTo($this->jefe->email) && str_contains($m->asunto, $acta->codigo));
+        Mail::assertSent(Aviso::class, fn (Aviso $m) => str_contains($m->asunto, 'Acta sin enviar') && $m->hasTo(User::where('role', 'admin')->value('email')));
+        $this->assertTrue(Auditoria::where('accion', 'acta_detenida')->exists());
+
+        // Detenida: el cron ya no la toca, ni siquiera días después.
+        $llamadas = count(Http::recorded());
+        $this->travel(3)->days();
+        $this->artisan('academico:reenviar-actas')->expectsOutputToContain('detenidas: 1')->assertSuccessful();
+        $this->assertCount($llamadas, Http::recorded());
+        $this->get('/actas')->assertSee('Envío automático detenido');
+    }
+
+    public function test_un_409_detiene_el_envio_automatico_al_instante_y_el_boton_lo_reanuda(): void
+    {
+        Http::fakeSequence('matricula.test/*')
+            ->push(['message' => 'El acta no se registró.', 'errores' => [['dni' => '70000001', 'motivo' => 'Ya tiene la nota del acta X (rectificatoria).']]], 409)
+            ->push($this->respuestaOk(), 201);
+        $this->cerrar();
+        $acta = Acta::firstOrFail();
+        $this->actingAs($this->jefe)->patch("/actas/{$acta->id}/aprobar");
+
+        $this->assertTrue($acta->refresh()->envioDetenido());
+        $this->assertSame(1, $acta->intentos);
+        Mail::assertSent(Aviso::class, fn (Aviso $m) => str_contains($m->asunto, 'Acta sin enviar'));
+
+        // Arreglado el problema, el jefe lo reintenta a mano.
+        $this->post("/actas/{$acta->id}/enviar")->assertSessionHas('success');
+        $this->assertSame(EstadoActa::ENVIADA, $acta->refresh()->estado);
+        $this->assertNull($acta->detenida_en);
+    }
+
+    public function test_dos_reenvios_a_la_vez_no_se_pisan(): void
+    {
+        $candado = Cache::lock('reenviar-actas', 60);
+        $candado->get();
+        $this->artisan('academico:reenviar-actas')->expectsOutputToContain('Otro reenvío sigue en curso')->assertSuccessful();
+        $candado->release();
     }
 
     public function test_rechazo_422_muestra_el_detalle(): void
