@@ -330,6 +330,7 @@ Matices propios sobre la revisión:
   - Siguiente: respaldo y act. 8 en Matrícula.
 - **2026-12-05 · Actualización 8 en producción.** El usuario siguió los cron de la guía. «Revisar» mostró solo `000016` y `000017`, sin `drop`; «aplicar» (14:09 hora de Lima) migró y optimizó: TERMINÓ BIEN. Desde fuera: `/up` y `/login` 200, API 403 desde una IP no permitida, `/.env` bloqueado. Pendiente: verificación desde el servidor (API 401), token, `.env` del Académico, instalación y cron. Tag `v1.5` cuando se confirme.
 - **2026-12-05 · Verificación desde el servidor tras la act. 8:** la API responde **401** por la URL pública (act. 8 instalada e IP permitida). Preparado `despliegue/env-academico-produccion.txt` (APP_KEY nueva; claves y token los pone el usuario en el servidor). Siguiente: token, `.env`, instalación y cron.
+- **2026-12-05 · Académico instalado en producción** (`https://academico.navussync.com`). Token creado y `.env` puesto por el usuario. Primera instalación: 15 migraciones DONE; `academico:admin` falló por correo no válido y se repitió corregido. El usuario ya ingresó. Pendiente: sincronizar, 3 cron permanentes, usuarios, prueba de respaldo, limpieza y tags.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
