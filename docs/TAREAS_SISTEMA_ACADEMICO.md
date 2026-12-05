@@ -324,6 +324,10 @@ Matices propios sobre la revisión:
   - Docker no estaba disponible para repetir la prueba en PHP 8.3; `platform_check.php` exige ≥ 8.2 en los dos paquetes.
   - `REGISTRO_AUDITORIA.md` §14 y §14.1 (y la copia de la raíz), y pendientes §10 al día.
 - **2026-12-05 · Push a GitHub** (pedido del usuario): SisMatricula `eaee54a..b18ad0e` y SisAcademico `a7ca8c5..ba7bcde`. Los dos repos son privados; se revisó que lo subido no tuviera claves. Falta que el usuario pregunte a SomosHosting por SSH y `open_basedir`.
+- **2026-12-05 · Despliegue 6.3 en curso.**
+  - Parte A (usuario): zip extraído en `sisacademico`, subdominio `academico` con SSL y las bases creadas. Comprobado desde fuera: DNS 94.72.119.223, Let's Encrypt hasta el 2027-03-05, redirección a HTTPS, `/up` 200, `/.env` y logs 403, `/` 500 (falta el `.env`).
+  - Paso 0, verificación del servidor: **sin fallas**. PHP 8.3.37; deshabilitadas `system, shell_exec, passthru, exec, show_source` (cron directos); API 404 (falta la act. 8); **por 127.0.0.1 no conecta** (TLS «wrong version number») → `MATRICULA_API_IP` vacío y `API_IPS_PERMITIDAS=127.0.0.1,::1,94.72.119.223`.
+  - Siguiente: respaldo y act. 8 en Matrícula.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
