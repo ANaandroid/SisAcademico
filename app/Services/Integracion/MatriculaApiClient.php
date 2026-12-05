@@ -99,7 +99,8 @@ class MatriculaApiClient
         }
 
         $mensaje = match (true) {
-            $respuesta->status() === 401 => 'El Sistema de Matrículas rechazó el token (401). Pida un token nuevo y actualice MATRICULA_API_TOKEN.',
+            $respuesta->status() === 401 => 'El Sistema de Matrículas rechazó el token (401): venció o fue revocado. Pida un token nuevo y actualice MATRICULA_API_TOKEN.',
+            $respuesta->status() === 403 && str_contains((string) $respuesta->json('message'), 'dirección') => 'El Sistema de Matrículas no acepta peticiones desde la IP de este servidor (403). Agréguela a API_IPS_PERMITIDAS en el .env de Matrícula.',
             $respuesta->status() === 403 => 'El token no tiene permiso para esta operación o el cliente está desactivado en Matrícula (403).',
             $respuesta->status() === 429 => 'Demasiadas peticiones al Sistema de Matrículas. Espere un minuto e inténtelo de nuevo.',
             $respuesta->serverError() => 'El Sistema de Matrículas tuvo un error interno ('.$respuesta->status().'). Inténtelo más tarde.',

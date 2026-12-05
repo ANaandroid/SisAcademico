@@ -28,7 +28,7 @@ Tareas, por orden de importancia:
   - Académico: no permitir recuperar ni rectificar mientras haya un acta anterior del curso aprobada sin enviar, y enviar siempre en orden.
   - Pruebas: rectificatoria primero y regular después nunca sobrescribe.
 - [x] **7.2 `previa()` por cliente.** ✅ 2026-12-05 `sistema-matriculas/app/Services/ActaService.php:86` busca solo por código: filtrar también por `cliente_api_id` (otro cliente → 409).
-- [ ] **7.3 Seguridad de la API.**
+- [x] **7.3 Seguridad de la API.** ✅ 2026-12-05
   - Allowlist de IP: config `API_IPS_PERMITIDAS` con 127.0.0.1 y 94.72.119.223, sin confiar en X-Forwarded-For. Prueba: otra IP → 403.
   - **Token con caducidad** (p. ej. 90 días): `createToken(..., expiresAt)` y opción en `integracion:token`.
   - Procedimiento de rotación: crear uno nuevo → `.env` → `optimize` → probar → revocar el viejo.
@@ -43,6 +43,7 @@ Tareas, por orden de importancia:
   - `&&` en lugar de `;` (con `;` el `.ok` se crea aunque falle);
   - `flock -n` (o `mkdir` como bloqueo) y `set -e`;
   - `migrate --pretend` antes de migrar.
+  - **Desde la 7.3:** el `.env` de Matrícula en el hosting necesita `API_IPS_PERMITIDAS=127.0.0.1,::1,94.72.119.223` (si falta, el Académico recibe 403) y el token se crea con vencimiento (rotación en `sistema-matriculas/docs/API.md`). Ponerlo en el paso de la act. 8 (`plan-mejoras.md` §19/§20) y en el paso 10 de `docs/DESPLIEGUE.md`.
   - **Matiz:** `--isolated` solo en actualizaciones. En la primera instalación falla porque la tabla de caché aún no existe.
 - [ ] **7.8 Prueba de punta a punta en MariaDB local** (XAMPP, puerto 3307) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
   - Agregar a `verificar-servidor.php` la prueba `CURLOPT_RESOLVE matriculas.navussync.com:443:127.0.0.1`: debe dar 401. Si falla, usar la URL pública + allowlist.
@@ -254,11 +255,16 @@ Matices propios sobre la revisión:
   - `scripts/verificar-servidor.php`: verificación previa por cron único. Revisa PHP, extensiones, `disable_functions`, disco, conexión HTTPS del servidor a su propia API, DNS del subdominio y SMTP. Copia en `despliegue/`.
   - Paquete `despliegue/sisacademico-deploy.zip` regenerado. Prueba de humo en PHP 8.3: 15 migraciones, administrador creado, `/login` y `/up` responden 200.
   - `plan-mejoras.md` §20 y `REGISTRO_AUDITORIA.md` actualizados (commit `eaee54a` en Matrícula).
-- **2026-12-05 · Fase 7.1 y 7.2 — Orden de actas y código por cliente.** El usuario confirmó los 9 cambios.
+- **2026-12-05 · Fase 7.1 y 7.2 — Orden de actas y código por cliente.** Commits `43899fd` (Matrícula) y `585c729` (Académico). El usuario confirmó los 9 cambios.
   - Matrícula (`ActaService`): precedencia regular < recuperación < rectificatoria por estudiante, curso y período (el orden sale de `ActaRequest::TIPOS`). Si un estudiante ya tiene una nota de un acta de mayor precedencia, el acta entera se rechaza con 409 y el detalle por DNI (todo o nada: tampoco queda el registro en `actas_recibidas`). Dos rectificatorias seguidas sí se reemplazan. Las notas manuales de Secretaría no entran en la precedencia.
   - Matrícula (7.2): `previa()` compara también `cliente_api_id`; el código de otro cliente da 409.
   - Académico: `ActaService::exigirSinActasPendientes()` impide rectificar o cerrar la recuperación mientras haya un acta del curso por aprobar o aprobada sin enviar. `EnvioActaService::enviar()` no envía un acta si hay una anterior del mismo curso aprobada sin enviar; el reintento programado las manda en orden de `id`.
   - Pruebas: Matrícula 108 (3 nuevas: rectificatoria antes que la regular, recuperación antes que la regular, código de otro cliente); Académico 96 (1 nueva: rectificar bloqueado y envío en orden). Pint sin cambios.
+- **2026-12-05 · Fase 7.3 — Seguridad de la API.**
+  - Matrícula: middleware `IpPermitidaApi` (alias `api_ip`, va antes de `auth:sanctum`) con `API_IPS_PERMITIDAS` (IP o CIDR; por defecto `127.0.0.1,::1`; lista vacía = nadie). Usa `REMOTE_ADDR`, nunca `X-Forwarded-For`. Otra IP → 403.
+  - Matrícula: `integracion:token` crea tokens que vencen (`API_TOKEN_DIAS`=90, `--dias` de 1 a 365), con `--listar` (vencimiento y último uso) y `--revocar-anteriores` (último paso de la rotación). `docs/API.md`: rotación en 4 pasos, IP permitidas, nuevos casos de 401, 403 y 409, y regla de precedencia.
+  - Académico: mensajes claros para un token vencido (401) y una IP no permitida (403).
+  - Pruebas: Matrícula 111 (IP con y sin X-Forwarded-For y CIDR; token vencido → 401; comando con vencimiento y rotación); Académico 97. Pint sin cambios.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

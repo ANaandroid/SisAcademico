@@ -48,6 +48,12 @@ class MatriculaApiClientTest extends TestCase
         $this->assertMensaje(fn () => $cliente->periodos(), 'Falta configurar');
     }
 
+    public function test_avisa_si_matricula_no_acepta_la_ip_del_servidor(): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'Acceso a la API no permitido desde esta dirección.'], 403)]);
+        $this->assertMensaje(fn () => app(MatriculaApiClient::class)->periodos(), 'API_IPS_PERMITIDAS');
+    }
+
     public function test_reintenta_si_se_corta_la_conexion(): void
     {
         Http::fake(['*' => Http::sequence()->pushFailedConnection()->push(['data' => []])]);
