@@ -29,10 +29,18 @@ class RespaldoTest extends TestCase
         Mail::fake();
         $this->dir = app(RespaldoService::class)->directorio();
         File::deleteDirectory($this->dir);
+        // La base de prueba usa el mismo motor que la principal: un archivo SQLite, o en MariaDB la base de
+        // RESPALDO_PRUEBA_DB_DATABASE (p. ej. staging_acadprueba en la prueba de punta a punta, Fase 7.8).
         $this->basePrueba = storage_path('framework/testing/respaldo-prueba.sqlite');
-        File::ensureDirectoryExists(dirname($this->basePrueba));
-        File::put($this->basePrueba, '');
-        config(['database.connections.respaldo_prueba.driver' => 'sqlite', 'database.connections.respaldo_prueba.database' => $this->basePrueba]);
+        if (DB::getDriverName() === 'sqlite') {
+            File::ensureDirectoryExists(dirname($this->basePrueba));
+            File::put($this->basePrueba, '');
+            config(['database.connections.respaldo_prueba.driver' => 'sqlite', 'database.connections.respaldo_prueba.database' => $this->basePrueba]);
+        } elseif (blank(config('database.connections.respaldo_prueba.database'))) {
+            $this->markTestSkipped('En MariaDB/MySQL defina RESPALDO_PRUEBA_DB_DATABASE para probar la restauración.');
+        } else {
+            config(['database.connections.respaldo_prueba.driver' => DB::getDriverName()]);
+        }
         DB::purge('respaldo_prueba');
     }
 
@@ -50,10 +58,13 @@ class RespaldoTest extends TestCase
 
         $sql = gzdecode(file_get_contents(app(RespaldoService::class)->respaldarBaseDeDatos()));
 
-        $this->assertStringContainsString('CREATE TABLE "users"', $sql);
-        $this->assertStringContainsString("'O''Brien \"Prueba\"'", $sql); // comillas escapadas
-        $this->assertStringContainsString('CREATE TABLE "sessions"', $sql);
-        $this->assertStringNotContainsString('INSERT INTO "sessions"', $sql);
+        $sqlite = DB::getDriverName() === 'sqlite';
+        $q = fn (string $t) => $sqlite ? "\"{$t}\"" : "`{$t}`";
+        $this->assertStringContainsString('CREATE TABLE '.$q('users'), $sql);
+        // Comillas escapadas según el motor (SQLite duplica la comilla; MariaDB usa barra invertida).
+        $this->assertStringContainsString($sqlite ? "'O''Brien \"Prueba\"'" : "'O\\'Brien \\\"Prueba\\\"'", $sql);
+        $this->assertStringContainsString('CREATE TABLE '.$q('sessions'), $sql);
+        $this->assertStringNotContainsString('INSERT INTO '.$q('sessions'), $sql);
         $this->assertMatchesRegularExpression('/^-- Filas: \{.*"users":1.*\}$/m', $sql);
     }
 
@@ -91,7 +102,11 @@ class RespaldoTest extends TestCase
             ->expectsOutputToContain('Restauración comprobada')
             ->assertSuccessful();
 
-        $this->assertSame([], Schema::connection('respaldo_prueba')->getTableListing()); // no deja datos personales
+        // No deja datos personales. En MariaDB getTableListing() sin esquema lista todas las bases visibles.
+        $prueba = DB::connection('respaldo_prueba');
+        $this->assertSame([], $prueba->getDriverName() === 'sqlite'
+            ? Schema::connection('respaldo_prueba')->getTableListing()
+            : Schema::connection('respaldo_prueba')->getTableListing($prueba->getDatabaseName(), false));
     }
 
     public function test_un_respaldo_incompleto_no_pasa_la_prueba(): void
@@ -109,7 +124,7 @@ class RespaldoTest extends TestCase
     public function test_nunca_restaura_sobre_la_base_de_produccion(): void
     {
         $this->artisan('respaldo:crear --sin-correo')->assertSuccessful();
-        config(['database.connections.respaldo_prueba.database' => config('database.connections.sqlite.database')]);
+        config(['database.connections.respaldo_prueba' => config('database.connections.'.config('database.default'))]);
         DB::purge('respaldo_prueba');
 
         $this->artisan('respaldo:probar')->expectsOutputToContain('la restauración la borraría')->assertFailed();

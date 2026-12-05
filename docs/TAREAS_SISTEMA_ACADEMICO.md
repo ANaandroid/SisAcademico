@@ -47,7 +47,7 @@ Tareas, por orden de importancia:
   - **Desde la 7.4:** cron diario `respaldo:crear` (02:15) y, en el `.env`, `RESPALDO_CORREO` y `RESPALDO_PRUEBA_DB_*` (otra base, vacía).
   - **Desde la 7.3:** el `.env` de Matrícula en el hosting necesita `API_IPS_PERMITIDAS=127.0.0.1,::1,94.72.119.223` (si falta, el Académico recibe 403) y el token se crea con vencimiento (rotación en `sistema-matriculas/docs/API.md`). Ponerlo en el paso de la act. 8 (`plan-mejoras.md` §19/§20) y en el paso 10 de `docs/DESPLIEGUE.md`.
   - **Matiz:** `--isolated` solo en actualizaciones. En la primera instalación falla porque la tabla de caché aún no existe.
-- [ ] **7.8 Prueba de punta a punta en MariaDB local** (MariaDB 11.8 en el puerto **3306**; el usuario `matriculas` solo tiene permisos sobre `bd_matriculas`, así que las bases de prueba las crea el usuario con root) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
+- [x] **7.8 Prueba de punta a punta en MariaDB local** ✅ 2026-12-05 (MariaDB 11.8 en el puerto **3306**; el usuario `matriculas` solo tiene permisos sobre `bd_matriculas`, así que las bases de prueba las crea el usuario con root) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
   - Agregar a `verificar-servidor.php` la prueba `CURLOPT_RESOLVE matriculas.navussync.com:443:127.0.0.1`: debe dar 401. Si falla, usar la URL pública + allowlist.
 - [ ] **7.9 Regenerar zips:** act. 8 de Matrícula (con 7.1–7.3) y `sisacademico-deploy.zip`, más el registro de auditoría.
 
@@ -296,6 +296,22 @@ Matices propios sobre la revisión:
   - Probado con `php -S` real: por la IP de red → 403 con la IP; por 127.0.0.1 → 401; `X-Forwarded-For: 127.0.0.1` desde otra IP → 403. El 403 ahora dice qué IP llegó.
   - Pruebas: Matrícula 111, Académico 112.
   - **Falta (parte 2):** punta a punta en MariaDB. El usuario local `matriculas` solo tiene `bd_matriculas`; hace falta que el usuario cree con root las bases de prueba.
+- **2026-12-05 · Fase 7.8 (parte 2) — Punta a punta en MariaDB 11.8 (staging local).**
+  - El usuario creó con root `staging_matriculas`, `staging_academico` y `staging_acadprueba`, con el usuario `staging`. Datos: los demo, no copia de producción.
+  - **Suites completas en MariaDB:** al principio fallaron 6 pruebas. Todas eran de las pruebas, que daban por hecho SQLite: `sum()` devuelve texto, un `programa_id => 1` fijo, las comillas del volcado y la base de prueba forzada a SQLite. **Ningún fallo del sistema.** Se corrigieron para los dos motores: Matrícula 111 y Académico 112, en SQLite y en MariaDB. `dropAllTables()` en MariaDB solo borra su propia base (`getCurrentSchemaListing`). Comprobado.
+  - **Prueba con los dos sistemas encendidos** (`scripts/prueba-punta-a-punta.php`; Matrícula con `php -S 127.0.0.1:8000`, configuración de staging en caché para no tocar los `.env`):
+    1. sincronización (6 matriculados);
+    2. asignación, evaluaciones 40/60 y notas;
+    3. cierre (actualiza el padrón por la API), aprobación y envío de la regular (11);
+    4. reenvío → `repetida`;
+    5. rectificatoria 11 → 14 enviada;
+    6. regular tardía con otro código → **409**.
+
+    En Matrícula: nota 14, aprobado, origen académico, `acta_codigo` RECT1; auditoría `registrar_nota` 11 y `corregir_nota` 11 → 14; la tardía no quedó guardada.
+  - **Respaldo:** `respaldo:crear` y `respaldo:probar` en MariaDB → todas las tablas OK, 15 de 15 migraciones, `staging_acadprueba` vacía al terminar.
+  - **Matrícula apagada:** no deja cerrar notas y la asignación sigue abierta. Con un acta aprobada sin enviar: intento 1 falla, el próximo queda en 15 min, el cron la deja «esperando su turno»; con Matrícula encendida y vencida la espera, se envía.
+  - **IP:** por la IP de red con un token **válido** → 403 con la IP; el mismo token desde 127.0.0.1 → 200.
+  - Limpieza: `config:clear` en los dos, servidor apagado, token borrado del scratchpad, `.env` idénticos (MD5). Las bases `staging_*` quedan para repetir la prueba.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

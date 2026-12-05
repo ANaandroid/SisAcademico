@@ -87,7 +87,7 @@ class NotaTest extends TestCase
         $this->guardar([$this->ana->id => [$p => '-1']])->assertSessionHasErrors("notas.{$this->ana->id}.{$p}");
 
         // Evaluación de otro curso o estudiante que no está en el curso.
-        $otra = Asignacion::create(['periodo_id' => $this->asignacion->periodo_id, 'curso_id' => Curso::create(['programa_id' => 1, 'nombre' => 'Redes', 'ciclo' => 3])->id, 'docente_id' => $this->docente->id]);
+        $otra = Asignacion::create(['periodo_id' => $this->asignacion->periodo_id, 'curso_id' => Curso::create(['programa_id' => $this->asignacion->curso->programa_id, 'nombre' => 'Redes', 'ciclo' => 3])->id, 'docente_id' => $this->docente->id]);
         $ajena = $otra->evaluaciones()->create(['nombre' => 'Ajena', 'peso' => 100]);
         $this->guardar([$this->ana->id => [$ajena->id => '15']])->assertSessionHas('error', fn ($m) => str_contains($m, 'no corresponde a este curso'));
         $this->luis->update(['vigente' => false]);

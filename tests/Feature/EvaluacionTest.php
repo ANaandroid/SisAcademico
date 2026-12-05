@@ -59,7 +59,7 @@ class EvaluacionTest extends TestCase
         $this->assertTrue(Auditoria::where('accion', 'actualizar_evaluacion')->where('detalle', 'like', '%peso: 40 → 30%')->exists());
 
         $this->delete("/evaluaciones/{$practica->id}")->assertSessionHas('success');
-        $this->assertSame(60, $this->asignacion->evaluaciones()->sum('peso'));
+        $this->assertSame(60, (int) $this->asignacion->evaluaciones()->sum('peso')); // MariaDB devuelve texto
     }
 
     public function test_plantilla_solo_si_no_hay_evaluaciones(): void
