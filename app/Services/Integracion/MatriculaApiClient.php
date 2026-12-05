@@ -38,20 +38,34 @@ class MatriculaApiClient
         return $this->get('periodos')['data'];
     }
 
+    /** Tope de páginas de matriculados (500 filas cada una en Matrícula): pasarlo es un error, no un corte silencioso. */
+    public const MAX_PAGINAS = 200;
+
     /**
-     * Todos los matriculados (matrícula confirmada) de un período, recorriendo las páginas.
+     * Todos los matriculados (matrícula confirmada) de un período, o de un curso del período, recorriendo las páginas.
+     * Fase 7.6: si hay más páginas que el tope, o si al final no llegaron tantas filas como dice «total»
+     * (cambiaron mientras se leían), falla con un mensaje en vez de devolver una lista incompleta.
      *
      * @return list<array<string, mixed>>
      */
-    public function matriculados(int $periodoRefId): array
+    public function matriculados(int $periodoRefId, ?int $cursoRefId = null): array
     {
         $filas = [];
         $pagina = 1;
+        $total = null;
         do {
-            $respuesta = $this->get("periodos/{$periodoRefId}/matriculados", ['page' => $pagina]);
+            $respuesta = $this->get("periodos/{$periodoRefId}/matriculados", array_filter(['page' => $pagina, 'curso_id' => $cursoRefId]));
             array_push($filas, ...$respuesta['data']);
             $ultima = (int) ($respuesta['meta']['ultima_pagina'] ?? 1);
-        } while (++$pagina <= $ultima && $pagina <= 100);
+            $total = isset($respuesta['meta']['total']) ? (int) $respuesta['meta']['total'] : null;
+            if ($ultima > self::MAX_PAGINAS) {
+                throw new MatriculaApiException("El Sistema de Matrículas tiene {$ultima} páginas de matriculados y el tope es ".self::MAX_PAGINAS.'. No se importó nada para no dejar la lista incompleta: sincronice por curso o pida ampliar el tope.');
+            }
+        } while (++$pagina <= $ultima);
+
+        if ($total !== null && count($filas) !== $total) {
+            throw new MatriculaApiException('La lista de matriculados cambió mientras se descargaba ('.count($filas)." de {$total}). No se importó nada: vuelva a sincronizar en un momento.");
+        }
 
         return $filas;
     }

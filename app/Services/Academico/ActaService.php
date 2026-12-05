@@ -13,6 +13,7 @@ use App\Models\Asignacion;
 use App\Models\Matriculado;
 use App\Models\User;
 use App\Services\AuditoriaService;
+use App\Services\Integracion\SincronizacionService;
 use App\Services\NotificacionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
 /** RF-A14 y RA-06: el docente cierra las notas (acta en borrador); el jefe la aprueba u observa. */
 class ActaService
 {
-    public function __construct(private AuditoriaService $auditoria, private CalculoNotasService $calculo) {}
+    public function __construct(private AuditoriaService $auditoria, private CalculoNotasService $calculo, private SincronizacionService $sincronizacion) {}
 
     /**
      * Lo que impide cerrar las notas (vacío = se puede cerrar).
@@ -53,6 +54,13 @@ class ActaService
         $asignacion->loadMissing(['periodo', 'curso']);
         if (! $asignacion->estaAbierta()) {
             throw new ReglaNegocioException('Las notas de este curso ya están cerradas.');
+        }
+        // Fase 7.6: el acta sale con la lista de Matrícula de este momento (altas y retiros de última hora).
+        try {
+            $this->sincronizacion->sincronizarCurso($asignacion, $docente);
+        } catch (ReglaNegocioException $e) {
+            throw new ReglaNegocioException('No se pudo actualizar la lista de estudiantes desde el Sistema de Matrículas antes de cerrar, así que las notas siguen abiertas. '
+                .$e->getMessage().' Inténtelo de nuevo en unos minutos.');
         }
         if ($problemas = $this->problemasDeCierre($asignacion)) {
             throw new ReglaNegocioException('No se pueden cerrar las notas: '.implode(' ', $problemas));

@@ -7,8 +7,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 
-// RF-A03: importación diaria desde el Sistema de Matrículas (en el hosting, un cron ejecuta «schedule:run» cada minuto).
-Schedule::command('academico:sincronizar')->dailyAt('05:30')->withoutOverlapping()->onOneServer();
+// RF-A03: importación desde el Sistema de Matrículas: diaria, o cada SINCRONIZAR_CADA_HORAS horas durante la matrícula (7.6).
+$cadaHoras = (int) config('academico.matricula.sincronizar_cada_horas');
+$sincronizar = Schedule::command('academico:sincronizar')->withoutOverlapping()->onOneServer();
+$cadaHoras > 0 && $cadaHoras < 24 ? $sincronizar->cron("30 */{$cadaHoras} * * *") : $sincronizar->dailyAt('05:30');
 
 // RA-06: las actas aprobadas que no se pudieron enviar (Matrícula caída, sin red) se reintentan solas.
 Schedule::command('academico:reenviar-actas')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

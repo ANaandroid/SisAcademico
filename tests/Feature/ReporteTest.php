@@ -40,6 +40,7 @@ class ReporteTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        $this->simularPadron(); // 7.6: al cerrar se pide la lista del curso a Matrícula
         Http::fake(['matricula.test/*' => Http::response(['data' => ['repetida' => false]], 201)]);
         config(['academico.matricula.url' => 'https://matricula.test/api/v1', 'academico.matricula.token' => 't', 'academico.reglas.carga_horaria_maxima' => 8]);
         $this->jefe = $this->usuario(Rol::JEFE_ACADEMICO);

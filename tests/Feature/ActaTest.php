@@ -43,6 +43,7 @@ class ActaTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        $this->simularPadron(); // 7.6: al cerrar se pide la lista del curso a Matrícula
         config(['academico.matricula.url' => 'https://matricula.test/api/v1', 'academico.matricula.token' => 'sismat_prueba']);
         $this->docente = $this->docente(['apellidos' => 'Mamani']);
         $this->jefe = $this->usuario(Rol::JEFE_ACADEMICO);
@@ -89,6 +90,42 @@ class ActaTest extends TestCase
         $this->actingAs($this->docente()->user)->get("/actas/{$acta->id}/pdf")->assertForbidden();
     }
 
+    public function test_al_cerrar_se_actualiza_la_lista_del_curso_desde_matricula(): void
+    {
+        // En Matrícula: Rosa anuló su matrícula y entró Pedro a última hora.
+        $this->padron = function (array $filas) {
+            $filas = array_values(array_filter($filas, fn ($f) => $f['estudiante']['dni'] !== '70000003'));
+            $filas[] = ['curso_id' => 13, 'tipo' => 'regular', 'ciclo_matricula' => 3, 'estudiante' => [
+                'id' => 200, 'dni' => '70000009', 'nombres' => 'Pedro', 'apellidos' => 'Quispe', 'programa_id' => 1, 'ciclo_actual' => 3, 'estado' => 'activo']];
+
+            return $filas;
+        };
+
+        $this->cerrar()->assertSessionHas('error', fn ($m) => str_contains($m, 'Faltan notas de 1') && str_contains($m, 'Pedro'));
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && $r['curso_id'] === 13);
+        $this->assertFalse($this->m[2]->refresh()->vigente);
+        $this->assertSame(0, Acta::count());
+        $this->assertTrue(Auditoria::where('accion', 'sincronizar_curso')->exists());
+
+        // Pedro rinde todo y ya se puede cerrar; el acta sale sin Rosa.
+        $pedro = Matriculado::whereHas('estudiante', fn ($q) => $q->where('dni', '70000009'))->firstOrFail();
+        foreach ($this->asignacion->evaluaciones as $ev) {
+            $pedro->calificaciones()->create(['evaluacion_id' => $ev->id, 'nota' => 14]);
+        }
+        $this->cerrar()->assertSessionHas('success');
+        $this->assertEqualsCanonicalizing(['70000001', '70000002', '70000009'], array_column(Acta::firstOrFail()->notas, 'dni'));
+    }
+
+    public function test_si_matricula_no_responde_no_se_cierra_con_una_lista_vieja(): void
+    {
+        Sleep::fake();
+        $this->padron = fn () => Http::response(['message' => 'error'], 500);
+
+        $this->cerrar()->assertSessionHas('error', fn ($m) => str_contains($m, 'No se pudo actualizar la lista de estudiantes') && str_contains($m, 'siguen abiertas'));
+        $this->assertTrue($this->asignacion->refresh()->estaAbierta());
+        $this->assertSame(0, Acta::count());
+    }
+
     public function test_no_cierra_con_notas_faltantes(): void
     {
         $this->m[2]->calificaciones()->first()->delete();
@@ -117,12 +154,12 @@ class ActaTest extends TestCase
 
         // Idempotente: reenviar un acta ya enviada no llama otra vez a la API.
         $this->post("/actas/{$acta->id}/enviar")->assertSessionHas('success');
-        Http::assertSentCount(1);
+        $this->assertCount(1, Http::recorded(fn (Request $r) => $r->method() === 'POST'));
     }
 
     public function test_si_matricula_no_responde_queda_pendiente_y_se_reintenta(): void
     {
-        Http::fakeSequence('matricula.test/*')->push(['message' => 'error'], 500)->push(['message' => 'error'], 500)->push(['message' => 'error'], 500)->push(['message' => 'error'], 500)
+        Http::fakeSequence('matricula.test/api/v1/actas')->push(['message' => 'error'], 500)->push(['message' => 'error'], 500)->push(['message' => 'error'], 500)->push(['message' => 'error'], 500)
             ->push($this->respuestaOk(true), 200);
         $this->cerrar();
         $acta = Acta::firstOrFail();
@@ -181,7 +218,7 @@ class ActaTest extends TestCase
 
     public function test_un_409_detiene_el_envio_automatico_al_instante_y_el_boton_lo_reanuda(): void
     {
-        Http::fakeSequence('matricula.test/*')
+        Http::fakeSequence('matricula.test/api/v1/actas')
             ->push(['message' => 'El acta no se registró.', 'errores' => [['dni' => '70000001', 'motivo' => 'Ya tiene la nota del acta X (rectificatoria).']]], 409)
             ->push($this->respuestaOk(), 201);
         $this->cerrar();

@@ -17,6 +17,8 @@ return [
         // Fase 7.5: el cron reintenta un acta como mucho este número de veces, esperando 15, 30, 60… minutos
         // (tope: reintento_max_minutos). Luego se detiene y avisa por correo al jefe académico y al administrador.
         'max_intentos' => (int) env('ACTAS_MAX_INTENTOS', 12),
+        // Fase 7.6: cada cuántas horas se sincroniza (24 = una vez al día a las 05:30; durante la matrícula, 6).
+        'sincronizar_cada_horas' => (int) env('SINCRONIZAR_CADA_HORAS', 24),
         'reintento_minutos' => 15,
         'reintento_max_minutos' => 360,
     ],

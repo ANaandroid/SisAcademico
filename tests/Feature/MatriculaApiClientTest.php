@@ -37,6 +37,28 @@ class MatriculaApiClientTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_no_corta_en_silencio_si_hay_demasiadas_paginas(): void
+    {
+        Http::fake(['*' => Http::response(['data' => [['curso_id' => 1]], 'meta' => ['pagina' => 1, 'ultima_pagina' => MatriculaApiClient::MAX_PAGINAS + 1]])]);
+        $this->assertMensaje(fn () => app(MatriculaApiClient::class)->matriculados(3), 'el tope es '.MatriculaApiClient::MAX_PAGINAS);
+        Http::assertSentCount(1);
+    }
+
+    public function test_falla_si_la_lista_cambio_mientras_se_descargaba(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push(['data' => [['curso_id' => 1]], 'meta' => ['pagina' => 1, 'ultima_pagina' => 2, 'total' => 3]])
+            ->push(['data' => [['curso_id' => 2]], 'meta' => ['pagina' => 2, 'ultima_pagina' => 2, 'total' => 3]])]);
+        $this->assertMensaje(fn () => app(MatriculaApiClient::class)->matriculados(3), 'cambió mientras se descargaba (2 de 3)');
+    }
+
+    public function test_pide_solo_los_matriculados_de_un_curso(): void
+    {
+        Http::fake(['*' => Http::response(['data' => [], 'meta' => ['pagina' => 1, 'ultima_pagina' => 1, 'total' => 0]])]);
+        app(MatriculaApiClient::class)->matriculados(3, 13);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'periodos/3/matriculados') && $r['curso_id'] === 13 && $r['page'] === 1);
+    }
+
     public function test_mensajes_claros_ante_errores(): void
     {
         $cliente = app(MatriculaApiClient::class);

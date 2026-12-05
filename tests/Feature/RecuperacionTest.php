@@ -41,6 +41,7 @@ class RecuperacionTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        $this->simularPadron(); // 7.6: al cerrar se pide la lista del curso a Matrícula
         Http::fake(['matricula.test/*' => Http::response(['data' => ['repetida' => false]], 201)]);
         config(['academico.matricula.url' => 'https://matricula.test/api/v1', 'academico.matricula.token' => 't']);
         $this->docente = $this->docente();
@@ -94,7 +95,7 @@ class RecuperacionTest extends TestCase
 
         $this->actingAs($this->jefe)->patch("/actas/{$acta->id}/aprobar")->assertSessionHas('success');
         $this->assertSame(EstadoActa::ENVIADA, $acta->refresh()->estado);
-        Http::assertSent(fn (Request $r) => $r['tipo'] === 'recuperacion' && $r['codigo'] === 'ACTA-2026-2-13-A-REC1' && count($r['notas']) === 2);
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['tipo'] === 'recuperacion' && $r['codigo'] === 'ACTA-2026-2-13-A-REC1' && count($r['notas']) === 2);
     }
 
     public function test_otro_docente_no_registra_recuperacion(): void

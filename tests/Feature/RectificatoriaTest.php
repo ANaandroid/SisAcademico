@@ -43,6 +43,7 @@ class RectificatoriaTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+        $this->simularPadron(); // 7.6: al cerrar se pide la lista del curso a Matrícula
         Http::fake(['matricula.test/*' => Http::response(['data' => ['repetida' => false]], 201)]);
         config(['academico.matricula.url' => 'https://matricula.test/api/v1', 'academico.matricula.token' => 't']);
         $this->docente = $this->docente();
@@ -87,7 +88,7 @@ class RectificatoriaTest extends TestCase
         $this->assertSame(EstadoActa::ENVIADA, $acta->estado);
         $this->assertSame($this->jefe->id, $acta->revisada_por);
         $this->assertSame([['70000016', 17]], collect($acta->notas)->map(fn ($f) => [$f['dni'], $f['nota']])->all());
-        Http::assertSent(fn (Request $r) => $r['tipo'] === 'rectificatoria' && $r['notas'] === [['dni' => '70000016', 'nota' => 17]]);
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['tipo'] === 'rectificatoria' && $r['notas'] === [['dni' => '70000016', 'nota' => 17]]);
         $this->assertTrue(Auditoria::where('accion', 'rectificar_acta')->where('detalle', 'like', '%70000016: 16 → 17%Motivo: Error de transcripción%')->exists());
         Mail::assertSent(Aviso::class, fn (Aviso $m) => $m->hasTo($this->docente->user->email) && str_contains($m->lineas[0], 'rectificatoria'));
 
@@ -109,7 +110,7 @@ class RectificatoriaTest extends TestCase
         // El reintento programado las manda en orden: regular y luego recuperación.
         $r = app(EnvioActaService::class)->reenviarPendientes();
         $this->assertSame([2, 0], [$r['enviadas'], $r['errores']]);
-        $this->assertSame(['regular', 'recuperacion'], collect(Http::recorded())->map(fn ($par) => $par[0]['tipo'])->take(-2)->values()->all());
+        $this->assertSame(['regular', 'recuperacion'], collect(Http::recorded(fn (Request $r) => $r->method() === 'POST'))->map(fn ($par) => $par[0]['tipo'])->take(-2)->values()->all());
     }
 
     private function expectsReglaNegocio(callable $accion, string $mensaje): void

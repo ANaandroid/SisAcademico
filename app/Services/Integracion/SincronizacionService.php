@@ -6,6 +6,7 @@ use App\Enums\EstadoPeriodo;
 use App\Enums\OrigenDato;
 use App\Exceptions\MatriculaApiException;
 use App\Exceptions\ReglaNegocioException;
+use App\Models\Asignacion;
 use App\Models\Curso;
 use App\Models\Estudiante;
 use App\Models\Matriculado;
@@ -14,6 +15,7 @@ use App\Models\Programa;
 use App\Models\Sincronizacion;
 use App\Models\User;
 use App\Services\AuditoriaService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -157,7 +159,48 @@ class SincronizacionService
         return $mapa;
     }
 
-    private function matriculados(int $periodoId, array $filas, array $cursos, array $programas): void
+    /**
+     * Fase 7.6: actualiza solo la lista de un curso (padrón al día antes de cerrar las notas). No hace nada si el
+     * curso o el período son locales o si la conexión no está configurada. Si Matrícula no responde, lanza la
+     * excepción: quien la llama decide si sigue o no.
+     *
+     * @return array<string, array<string, int>> resumen
+     */
+    public function sincronizarCurso(Asignacion $asignacion, ?User $usuario = null): array
+    {
+        $asignacion->loadMissing('periodo', 'curso');
+        if (! $asignacion->periodo->esDeMatricula() || ! $asignacion->curso->esDeMatricula() || ! $this->api->configurado()) {
+            return [];
+        }
+        $filas = $this->api->matriculados($asignacion->periodo->ref_id, $asignacion->curso->ref_id);
+
+        $candado = Cache::lock('academico:sincronizacion', 600);
+        try {
+            $candado->block(20);
+        } catch (LockTimeoutException) {
+            throw new ReglaNegocioException('Hay una sincronización completa en curso. Espere un momento e inténtelo de nuevo.');
+        }
+        try {
+            $this->ahora = now();
+            $this->resumen = [];
+            $this->estudiantes = [];
+            DB::transaction(fn () => $this->matriculados(
+                $asignacion->periodo_id, $filas, [$asignacion->curso->ref_id => $asignacion->curso_id],
+                Programa::whereNotNull('ref_id')->pluck('id', 'ref_id')->all(), $asignacion->curso_id,
+            ));
+            $cambios = collect($this->resumen)->flatMap(fn ($c) => collect($c)->except('sin cambios'))->sum();
+            if ($cambios > 0) {
+                $this->auditoria->registrar('sincronizar_curso', $asignacion, $asignacion->descripcion().': '.$this->texto($this->resumen), $usuario);
+            }
+
+            return $this->resumen;
+        } finally {
+            $candado->release();
+        }
+    }
+
+    /** @param  int|null  $soloCurso  si se da, solo se marcan «no vigentes» los de ese curso */
+    private function matriculados(int $periodoId, array $filas, array $cursos, array $programas, ?int $soloCurso = null): void
     {
         $vistos = [];
         foreach ($filas as $f) {
@@ -186,6 +229,7 @@ class SincronizacionService
         // Ya no figuran en Matrícula (matrícula anulada o curso retirado): quedan como no vigentes.
         $retirados = Matriculado::where('periodo_id', $periodoId)->where('origen', OrigenDato::MATRICULA->value)
             ->where('vigente', true)->whereNotIn('id', $vistos)
+            ->when($soloCurso, fn ($q, $curso) => $q->where('curso_id', $curso))
             ->update(['vigente' => false, 'sincronizado_en' => $this->ahora, 'updated_at' => $this->ahora]);
         $this->contar('matriculados', 'no vigentes', $retirados);
     }

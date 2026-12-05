@@ -36,13 +36,14 @@ Tareas, por orden de importancia:
 - [x] **7.5 Reintentos con límite.** ✅ 2026-12-05 `reenviarPendientes()` hoy reintenta todo, cada 15 min, para siempre.
   - Máximo de intentos y espera creciente (backoff) según `intentos` y `updated_at`.
   - Bloqueo global y aviso (correo al jefe o admin) cuando un acta supera N intentos.
-- [ ] **7.6 Paginación.** `MatriculaApiClient.php:54` corta en la página 100 sin avisar: debe fallar con un mensaje. Además:
+- [x] **7.6 Paginación.** ✅ 2026-12-05 `MatriculaApiClient.php:54` corta en la página 100 sin avisar: debe fallar con un mensaje. Además:
   - sincronizar el curso antes de cerrar el acta (padrón al día);
   - opción de sincronizar cada 6 h durante la matrícula.
 - [ ] **7.7 Cron seguros** en `docs/DESPLIEGUE.md`, `ANALISIS_DESPLIEGUE.md` y `plan-mejoras.md` §20:
   - `&&` en lugar de `;` (con `;` el `.ok` se crea aunque falle);
   - `flock -n` (o `mkdir` como bloqueo) y `set -e`;
   - `migrate --pretend` antes de migrar.
+  - **Desde la 7.6:** con cron directos, la sincronización es `30 5 * * *`; durante la matrícula, `30 */6 * * *` (o `SINCRONIZAR_CADA_HORAS=6` si se usa `schedule:run`).
   - **Desde la 7.4:** cron diario `respaldo:crear` (02:15) y, en el `.env`, `RESPALDO_CORREO` y `RESPALDO_PRUEBA_DB_*` (otra base, vacía).
   - **Desde la 7.3:** el `.env` de Matrícula en el hosting necesita `API_IPS_PERMITIDAS=127.0.0.1,::1,94.72.119.223` (si falta, el Académico recibe 403) y el token se crea con vencimiento (rotación en `sistema-matriculas/docs/API.md`). Ponerlo en el paso de la act. 8 (`plan-mejoras.md` §19/§20) y en el paso 10 de `docs/DESPLIEGUE.md`.
   - **Matiz:** `--isolated` solo en actualizaciones. En la primera instalación falla porque la tabla de caché aún no existe.
@@ -277,6 +278,12 @@ Matices propios sobre la revisión:
   - `EnvioActaService`: tras cada fallo espera 15, 30, 60… minutos (tope 6 h, `reintento_*` en `config/academico.php`). Al llegar a `ACTAS_MAX_INTENTOS` (12 por defecto), o ante un **409** de Matrícula (no se arregla reintentando), el envío automático se detiene. Se avisa una sola vez por correo al jefe académico y a los administradores activos, y queda `acta_detenida` en la auditoría. El botón «Reintentar envío» sigue sirviendo y, si sale bien, limpia el estado.
   - `reenviarPendientes()` usa un candado global (`reenviar-actas`, 15 min), salta las actas en espera y las detenidas, e informa `en_espera`, `detenidas` y `ocupado`. La lista de actas muestra el próximo intento o «Envío automático detenido».
   - Pruebas: 106 (3 nuevas: espera creciente con tope y aviso al detenerse, 409 que detiene y botón que reanuda, dos reenvíos a la vez). Se ajustó la prueba de reintento (ahora espera 15 min). Pint aplicado.
+- **2026-12-05 · Fase 7.6 — Paginación y padrón al día.**
+  - `MatriculaApiClient::matriculados($periodo, $curso = null)`: con más de `MAX_PAGINAS` (200 × 500 filas) falla con un mensaje en vez de cortar en la página 100. Si al terminar no llegaron tantas filas como dice `meta.total` (la lista cambió mientras se leía), también falla y no importa nada. Acepta `curso_id`.
+  - `SincronizacionService::sincronizarCurso()`: actualiza solo la lista de un curso (altas, y retiros como «no vigentes» solo de ese curso), con el mismo candado que la sincronización completa (espera hasta 20 s). Deja `sincronizar_curso` en la auditoría si hubo cambios.
+  - `ActaService::cerrarNotas()` la llama antes de cerrar. Si Matrícula no responde, **no cierra** y lo explica (decisión: el acta tampoco podría enviarse, y así no sale con una lista vieja). Un alumno nuevo sin notas aparece en «Faltan notas». No aplica a cursos locales ni sin conexión configurada.
+  - `SINCRONIZAR_CADA_HORAS` (24 = diaria a las 05:30; 6 durante la matrícula → `30 */6 * * *`).
+  - Pruebas: 111 (5 nuevas: tope de páginas, total que no cuadra, filtro por curso, alta y retiro de última hora al cerrar, Matrícula caída al cerrar). `tests/TestCase.php::simularPadron()` responde a la API con la lista de la base de prueba; las pruebas HTTP de actas ahora solo miran los POST. Pint sin cambios.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
