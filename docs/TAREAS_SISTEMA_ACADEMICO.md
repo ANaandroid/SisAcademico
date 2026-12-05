@@ -329,6 +329,7 @@ Matices propios sobre la revisión:
   - Paso 0, verificación del servidor: **sin fallas**. PHP 8.3.37; deshabilitadas `system, shell_exec, passthru, exec, show_source` (cron directos); API 404 (falta la act. 8); **por 127.0.0.1 no conecta** (TLS «wrong version number») → `MATRICULA_API_IP` vacío y `API_IPS_PERMITIDAS=127.0.0.1,::1,94.72.119.223`.
   - Siguiente: respaldo y act. 8 en Matrícula.
 - **2026-12-05 · Actualización 8 en producción.** El usuario siguió los cron de la guía. «Revisar» mostró solo `000016` y `000017`, sin `drop`; «aplicar» (14:09 hora de Lima) migró y optimizó: TERMINÓ BIEN. Desde fuera: `/up` y `/login` 200, API 403 desde una IP no permitida, `/.env` bloqueado. Pendiente: verificación desde el servidor (API 401), token, `.env` del Académico, instalación y cron. Tag `v1.5` cuando se confirme.
+- **2026-12-05 · Verificación desde el servidor tras la act. 8:** la API responde **401** por la URL pública (act. 8 instalada e IP permitida). Preparado `despliegue/env-academico-produccion.txt` (APP_KEY nueva; claves y token los pone el usuario en el servidor). Siguiente: token, `.env`, instalación y cron.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
