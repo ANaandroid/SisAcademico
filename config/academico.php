@@ -16,6 +16,14 @@ return [
         'timeout' => (int) env('MATRICULA_API_TIMEOUT', 15),
     ],
 
+    // Fase 7.4: respaldo diario («php artisan respaldo:crear») y prueba de restauración («respaldo:probar»).
+    'respaldos' => [
+        'conservar' => (int) env('RESPALDO_CONSERVAR', 14),   // copias de cada tipo que quedan en el servidor
+        'correo' => env('RESPALDO_CORREO'),                    // copia fuera del servidor (vacío = no se envía)
+        'correo_max_mb' => (int) env('RESPALDO_CORREO_MAX_MB', 15),
+        'directorio' => env('RESPALDO_DIRECTORIO'),            // relativo al proyecto; vacío = storage/app/respaldos
+    ],
+
     'reglas' => [
         'nota_minima' => 0,
         'nota_maxima' => 20,

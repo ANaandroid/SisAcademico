@@ -32,7 +32,7 @@ Tareas, por orden de importancia:
   - Allowlist de IP: config `API_IPS_PERMITIDAS` con 127.0.0.1 y 94.72.119.223, sin confiar en X-Forwarded-For. Prueba: otra IP → 403.
   - **Token con caducidad** (p. ej. 90 días): `createToken(..., expiresAt)` y opción en `integracion:token`.
   - Procedimiento de rotación: crear uno nuevo → `.env` → `optimize` → probar → revocar el viejo.
-- [ ] **7.4 Respaldo diario del Académico.** Adaptar `RespaldoService` de Matrícula (PHP puro), copia por correo fuera del hosting y **prueba de restauración** en otra base (`migrate:status` + conteos).
+- [x] **7.4 Respaldo diario del Académico.** ✅ 2026-12-05 (falta probarlo en MariaDB: va en la 7.8) Adaptar `RespaldoService` de Matrícula (PHP puro), copia por correo fuera del hosting y **prueba de restauración** en otra base (`migrate:status` + conteos).
 - [ ] **7.5 Reintentos con límite.** `reenviarPendientes()` hoy reintenta todo, cada 15 min, para siempre.
   - Máximo de intentos y espera creciente (backoff) según `intentos` y `updated_at`.
   - Bloqueo global y aviso (correo al jefe o admin) cuando un acta supera N intentos.
@@ -43,9 +43,10 @@ Tareas, por orden de importancia:
   - `&&` en lugar de `;` (con `;` el `.ok` se crea aunque falle);
   - `flock -n` (o `mkdir` como bloqueo) y `set -e`;
   - `migrate --pretend` antes de migrar.
+  - **Desde la 7.4:** cron diario `respaldo:crear` (02:15) y, en el `.env`, `RESPALDO_CORREO` y `RESPALDO_PRUEBA_DB_*` (otra base, vacía).
   - **Desde la 7.3:** el `.env` de Matrícula en el hosting necesita `API_IPS_PERMITIDAS=127.0.0.1,::1,94.72.119.223` (si falta, el Académico recibe 403) y el token se crea con vencimiento (rotación en `sistema-matriculas/docs/API.md`). Ponerlo en el paso de la act. 8 (`plan-mejoras.md` §19/§20) y en el paso 10 de `docs/DESPLIEGUE.md`.
   - **Matiz:** `--isolated` solo en actualizaciones. En la primera instalación falla porque la tabla de caché aún no existe.
-- [ ] **7.8 Prueba de punta a punta en MariaDB local** (XAMPP, puerto 3307) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
+- [ ] **7.8 Prueba de punta a punta en MariaDB local** (MariaDB 11.8 en el puerto **3306**; el usuario `matriculas` solo tiene permisos sobre `bd_matriculas`, así que las bases de prueba las crea el usuario con root) con copia anonimizada en vez de SQLite. Es el «staging» local; nunca probar actas contra producción.
   - Agregar a `verificar-servidor.php` la prueba `CURLOPT_RESOLVE matriculas.navussync.com:443:127.0.0.1`: debe dar 401. Si falla, usar la URL pública + allowlist.
 - [ ] **7.9 Regenerar zips:** act. 8 de Matrícula (con 7.1–7.3) y `sisacademico-deploy.zip`, más el registro de auditoría.
 
@@ -265,6 +266,12 @@ Matices propios sobre la revisión:
   - Matrícula: `integracion:token` crea tokens que vencen (`API_TOKEN_DIAS`=90, `--dias` de 1 a 365), con `--listar` (vencimiento y último uso) y `--revocar-anteriores` (último paso de la rotación). `docs/API.md`: rotación en 4 pasos, IP permitidas, nuevos casos de 401, 403 y 409, y regla de precedencia.
   - Académico: mensajes claros para un token vencido (401) y una IP no permitida (403).
   - Pruebas: Matrícula 111 (IP con y sin X-Forwarded-For y CIDR; token vencido → 401; comando con vencimiento y rotación); Académico 97. Pint sin cambios.
+- **2026-12-05 · Fase 7.4 — Respaldo diario del Académico.**
+  - `App\Services\RespaldoService` adaptado de Matrícula: volcado SQL en PHP (sin mysqldump) a `.sql.gz`, zip de `storage/app/private` (sílabos), rotación y copia por correo (`RespaldoBaseDatos`). Si el volcado falla, se borra el archivo a medias.
+  - **Nuevo:** la cabecera del volcado lleva `-- Filas: {tabla: n}`, contadas en la misma transacción que el volcado. `respaldo:probar [archivo] [--conservar]` restaura en la conexión `respaldo_prueba` (`RESPALDO_PRUEBA_DB_*`), compara las filas por tabla y las migraciones con los archivos, ejecuta `migrate:status` y vacía la base de prueba al terminar (tiene datos personales). Se niega si la base de prueba es la de producción.
+  - `respaldo:crear` programado a las 02:15; si falla, avisa por correo a `RESPALDO_CORREO` y termina con código 1.
+  - Pruebas: 103 (6 nuevas en `RespaldoTest`: volcado con conteos, rotación y correo, aviso de fallo, restauración comprobada y base vaciada, archivo dañado rechazado, nunca sobre producción). Pint sin cambios.
+  - Pendiente para la 7.8: probarlo en MariaDB. El MariaDB local está en el puerto 3306, no en el 3307.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

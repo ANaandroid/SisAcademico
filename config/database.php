@@ -84,6 +84,22 @@ return [
             ]) : [],
         ],
 
+        // Fase 7.4: base vacía y aparte donde «respaldo:probar» restaura el respaldo. NUNCA la de producción.
+        'respaldo_prueba' => [
+            'driver' => env('RESPALDO_PRUEBA_DB_CONNECTION', env('DB_CONNECTION', 'sqlite')),
+            'host' => env('RESPALDO_PRUEBA_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('RESPALDO_PRUEBA_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('RESPALDO_PRUEBA_DB_DATABASE'),
+            'username' => env('RESPALDO_PRUEBA_DB_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('RESPALDO_PRUEBA_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'foreign_key_constraints' => false,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
