@@ -124,9 +124,23 @@ class MatriculaApiClient
         throw new MatriculaApiException($mensaje, $respuesta->status(), (array) $respuesta->json());
     }
 
+    /** Opciones de cURL: con MATRICULA_API_IP se conecta a esa IP sin cambiar el nombre del host (CURLOPT_RESOLVE). */
+    public function opcionesCurl(): array
+    {
+        $ip = config('academico.matricula.ip');
+        $url = parse_url((string) config('academico.matricula.url'));
+        if (blank($ip) || empty($url['host'])) {
+            return [];
+        }
+        $puerto = $url['port'] ?? (($url['scheme'] ?? 'https') === 'https' ? 443 : 80);
+
+        return [CURLOPT_RESOLVE => ["{$url['host']}:{$puerto}:{$ip}"]];
+    }
+
     private function http(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) config('academico.matricula.url'), '/'))
+            ->withOptions(['curl' => $this->opcionesCurl()])
             ->withToken((string) config('academico.matricula.token'))
             ->acceptJson()
             ->timeout(config('academico.matricula.timeout'))

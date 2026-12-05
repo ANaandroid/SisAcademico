@@ -41,6 +41,7 @@ El Académico usa la API v1 de Matrícula, así que primero:
    API_TOKEN_DIAS=90
    ```
    Luego `php artisan optimize` en Matrícula, con un cron de un solo uso (plantilla de arriba, `TAREA` = `optimize-api`).
+   Vuelve a correr la verificación: «URL pública» debe dar **401**. Si da 403, el mensaje dice qué IP llegó: agrégala a la lista. Si «por 127.0.0.1» da 401, puedes usar `MATRICULA_API_IP=127.0.0.1` en el Académico y dejar la lista solo con `127.0.0.1,::1`.
 3. Crea el token **en el servidor de Matrícula**. Vence a los 90 días: anota la fecha para rotarlo antes (paso 10).
    ```
    cd /home/USUARIO/sismatricula && [ ! -f storage/logs/token-academico.ok ] && mkdir storage/logs/token-academico.lock 2>/dev/null && ( date && /usr/local/apps/php83/bin/php artisan integracion:token "Sistema Académico" && touch storage/logs/token-academico.ok && echo "== TERMINÓ BIEN" || echo "== FALLÓ" ) >> storage/logs/token-academico.log 2>&1
@@ -128,6 +129,13 @@ MAIL_FROM_NAME="${APP_NAME}"
 # Integración con el Sistema de Matrículas (paso 0)
 MATRICULA_API_URL=https://matriculas.navussync.com/api/v1
 MATRICULA_API_TOKEN=
+# Si verificar-servidor.php dijo «por 127.0.0.1 … se puede usar MATRICULA_API_IP=127.0.0.1»: la conexión no
+# sale del servidor y en Matrícula basta API_IPS_PERMITIDAS=127.0.0.1,::1. Si no, dejar vacío.
+MATRICULA_API_IP=
+
+# Respaldo diario (paso 7)
+RESPALDO_CORREO=
+RESPALDO_PRUEBA_DB_DATABASE=
 
 # Reglamento interno (opcional; estos son los valores por defecto)
 RECUPERACION_DESDE=10

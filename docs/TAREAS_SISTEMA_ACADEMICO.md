@@ -289,6 +289,13 @@ Matices propios sobre la revisión:
   - Actualizaciones en dos tiempos: `migrate --pretend` (revisar el SQL) y luego `migrate --force --isolated`. Primera instalación **sin** `--isolated`: comprobado que falla en una base vacía (la tabla de caché no existe) y que `--pretend` sí funciona en una base vacía.
   - Pasos nuevos: `API_IPS_PERMITIDAS` y `API_TOKEN_DIAS` en el `.env` de Matrícula (act. 8). Desde la PC la API da 403; desde el servidor, 401. Cron de respaldo (`15 2 * * *`), sincronización `30 5 * * *` (cada 6 h durante la matrícula), base `_acadprueba` y prueba `respaldo:crear && respaldo:probar`. Rotación del token en 4 pasos (`DESPLIEGUE.md` §10).
   - No se tocaron los cron de las actualizaciones 1, 2 y 4 en `plan-mejoras.md` §8–12: son registro de lo ya hecho.
+- **2026-12-05 · Fase 7.8 (parte 1) — Prueba de la API en un servidor real y `CURLOPT_RESOLVE`.**
+  - `scripts/verificar-servidor.php` (copia en `despliegue/`) prueba la API de dos formas: por la URL pública y forzando 127.0.0.1 con `CURLOPT_RESOLVE`. Interpreta 401 (IP aceptada), 403 (falta la IP y dice cuál), 404 (falta la act. 8). Termina con código 1 si hay una FALLA, para que la plantilla de cron no cree el `.ok`.
+  - Académico: `MATRICULA_API_IP` (opcional) conecta a esa IP sin cambiar el host, así el certificado sigue siendo válido. Con 127.0.0.1 la conexión no sale del servidor y en Matrícula basta `127.0.0.1,::1`.
+  - **Fallo encontrado y corregido en la 7.3** (commit `3b3aafb` en Matrícula). Laravel adelantaba `Authenticate` por prioridad, así que una IP ajena **sin token** recibía 401 y podía probar tokens. Ahora `prependToPriorityList()` pone `IpPermitidaApi` antes. La prueba anterior no lo veía porque `withToken()` y el guard seguían activos entre peticiones; ahora se limpian.
+  - Probado con `php -S` real: por la IP de red → 403 con la IP; por 127.0.0.1 → 401; `X-Forwarded-For: 127.0.0.1` desde otra IP → 403. El 403 ahora dice qué IP llegó.
+  - Pruebas: Matrícula 111, Académico 112.
+  - **Falta (parte 2):** punta a punta en MariaDB. El usuario local `matriculas` solo tiene `bd_matriculas`; hace falta que el usuario cree con root las bases de prueba.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

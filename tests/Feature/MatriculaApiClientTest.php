@@ -59,6 +59,15 @@ class MatriculaApiClientTest extends TestCase
         Http::assertSent(fn (Request $r) => str_contains($r->url(), 'periodos/3/matriculados') && $r['curso_id'] === 13 && $r['page'] === 1);
     }
 
+    public function test_puede_conectarse_por_127_0_0_1_sin_cambiar_el_host(): void
+    {
+        $cliente = app(MatriculaApiClient::class);
+        $this->assertSame([], $cliente->opcionesCurl());
+
+        config(['academico.matricula.url' => 'https://matriculas.navussync.com/api/v1', 'academico.matricula.ip' => '127.0.0.1']);
+        $this->assertSame([CURLOPT_RESOLVE => ['matriculas.navussync.com:443:127.0.0.1']], $cliente->opcionesCurl());
+    }
+
     public function test_mensajes_claros_ante_errores(): void
     {
         $cliente = app(MatriculaApiClient::class);

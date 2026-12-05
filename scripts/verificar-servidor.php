@@ -6,6 +6,7 @@
  *
  * En Webuzo, con un cron de un solo uso (ver docs/DESPLIEGUE.md §0):
  *   /usr/local/apps/php83/bin/php /home/USUARIO/verificar-servidor.php >> /home/USUARIO/verificacion.log 2>&1
+ * Termina con código 1 si hay alguna FALLA (la plantilla de cron segura entonces no crea el .ok).
  */
 $matricula = getenv('MATRICULA_URL') ?: 'https://matriculas.navussync.com';
 $academico = getenv('ACADEMICO_HOST') ?: 'academico.navussync.com';
@@ -51,23 +52,45 @@ linea($criticas === [] ? 'OK' : 'AVISO', 'Funciones deshabilitadas: '.($bloquead
 $libre = @disk_free_space(getenv('HOME') ?: __DIR__);
 linea($libre === false || $libre > 500 * 1024 ** 2 ? 'OK' : 'AVISO', 'Espacio libre: '.($libre === false ? 'no se pudo medir' : round($libre / 1024 ** 3, 1).' GB').' (el Académico ocupa ~100 MB y ~9 000 archivos)');
 
-// 3. El servidor llega a la API de Matrícula por HTTPS (conexión «a sí mismo»).
-$ch = curl_init(rtrim($matricula, '/').'/api/v1/programas');
-curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['Accept: application/json']]);
-$cuerpo = curl_exec($ch);
-$codigo = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-$ip = curl_getinfo($ch, CURLINFO_PRIMARY_IP);
-$tiempo = round(curl_getinfo($ch, CURLINFO_TOTAL_TIME), 2);
-$error = curl_error($ch);
-curl_close($ch);
-if ($cuerpo === false) {
-    linea('FALLA', "No se pudo conectar a {$matricula} desde el servidor: {$error}");
-} elseif ($codigo === 401) {
-    linea('OK', "API de Matrícula responde 401 sin token (actualización 8 instalada) · IP {$ip} · {$tiempo} s");
-} elseif ($codigo === 404) {
-    linea('AVISO', "El servidor llega a Matrícula ({$ip}, {$tiempo} s, certificado válido) pero /api/v1 da 404: falta subir la actualización 8");
-} else {
-    linea('FALLA', "La API de Matrícula respondió {$codigo} ({$ip})");
+// 3. El servidor llega a la API de Matrícula por HTTPS (conexión «a sí mismo»), de dos maneras (Fase 7.8):
+//    a) por la URL pública, como cualquier cliente;
+//    b) forzando 127.0.0.1 con CURLOPT_RESOLVE (no sale del servidor). Si da 401, en el .env del Académico se
+//       puede poner MATRICULA_API_IP=127.0.0.1 y dejar API_IPS_PERMITIDAS de Matrícula solo en 127.0.0.1,::1.
+// 401 = la API acepta la IP y pide token (bien). 403 = la IP no está en API_IPS_PERMITIDAS. 404 = falta la act. 8.
+function probarApi(string $url, ?string $forzarIp): array
+{
+    $partes = parse_url($url);
+    $ch = curl_init(rtrim($url, '/').'/api/v1/programas');
+    $opciones = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['Accept: application/json']];
+    if ($forzarIp) {
+        $opciones[CURLOPT_RESOLVE] = [$partes['host'].':'.($partes['port'] ?? 443).':'.$forzarIp];
+    }
+    curl_setopt_array($ch, $opciones);
+    $cuerpo = curl_exec($ch);
+    $r = [
+        'cuerpo' => $cuerpo, 'codigo' => curl_getinfo($ch, CURLINFO_RESPONSE_CODE), 'ip' => curl_getinfo($ch, CURLINFO_PRIMARY_IP),
+        'tiempo' => round(curl_getinfo($ch, CURLINFO_TOTAL_TIME), 2), 'error' => curl_error($ch),
+        'mensaje' => is_string($cuerpo) ? (string) (json_decode($cuerpo, true)['message'] ?? '') : '',
+    ];
+    curl_close($ch);
+
+    return $r;
+}
+
+foreach (['URL pública' => null, 'por 127.0.0.1 (CURLOPT_RESOLVE)' => '127.0.0.1'] as $via => $forzar) {
+    $r = probarApi($matricula, $forzar);
+    $donde = "API de Matrícula {$via} · IP {$r['ip']} · {$r['tiempo']} s";
+    if ($r['cuerpo'] === false) {
+        linea($forzar ? 'AVISO' : 'FALLA', "{$donde}: no se pudo conectar ({$r['error']})".($forzar ? ' → usar la URL pública + API_IPS_PERMITIDAS' : ''));
+    } elseif ($r['codigo'] === 401) {
+        linea('OK', "{$donde}: responde 401 sin token (act. 8 instalada y la IP está permitida)".($forzar ? ' → se puede usar MATRICULA_API_IP=127.0.0.1' : ''));
+    } elseif ($r['codigo'] === 403) {
+        linea($forzar ? 'AVISO' : 'FALLA', "{$donde}: 403 «{$r['mensaje']}» → agregar la IP que indica el mensaje a API_IPS_PERMITIDAS en el .env de Matrícula");
+    } elseif ($r['codigo'] === 404) {
+        linea('AVISO', "{$donde}: /api/v1 da 404 → falta subir la actualización 8");
+    } else {
+        linea($forzar ? 'AVISO' : 'FALLA', "{$donde}: respondió {$r['codigo']}");
+    }
 }
 
 // 4. Subdominio del Académico (existe después de crearlo en Webuzo).
@@ -86,3 +109,4 @@ if ($smtp) {
 }
 
 echo PHP_EOL.($fallas ? "RESULTADO: {$fallas} FALLA(S). No desplegar hasta corregirlas." : 'RESULTADO: sin fallas. Se puede desplegar.').PHP_EOL;
+exit($fallas ? 1 : 0);

@@ -14,6 +14,9 @@ return [
         'url' => env('MATRICULA_API_URL', 'http://127.0.0.1:8000/api/v1'),
         'token' => env('MATRICULA_API_TOKEN'),
         'timeout' => (int) env('MATRICULA_API_TIMEOUT', 15),
+        // Fase 7.8: IP a la que se conecta en vez de la del DNS (CURLOPT_RESOLVE), p. ej. 127.0.0.1 si ambos
+        // sistemas están en el mismo servidor. Se mantiene el nombre del host, así el certificado sigue siendo válido.
+        'ip' => env('MATRICULA_API_IP'),
         // Fase 7.5: el cron reintenta un acta como mucho este número de veces, esperando 15, 30, 60… minutos
         // (tope: reintento_max_minutos). Luego se detiene y avisa por correo al jefe académico y al administrador.
         'max_intentos' => (int) env('ACTAS_MAX_INTENTOS', 12),
