@@ -39,7 +39,7 @@ Tareas, por orden de importancia:
 - [x] **7.6 Paginación.** ✅ 2026-12-05 `MatriculaApiClient.php:54` corta en la página 100 sin avisar: debe fallar con un mensaje. Además:
   - sincronizar el curso antes de cerrar el acta (padrón al día);
   - opción de sincronizar cada 6 h durante la matrícula.
-- [ ] **7.7 Cron seguros** en `docs/DESPLIEGUE.md`, `ANALISIS_DESPLIEGUE.md` y `plan-mejoras.md` §20:
+- [x] **7.7 Cron seguros** ✅ 2026-12-05 — en `docs/DESPLIEGUE.md`, `ANALISIS_DESPLIEGUE.md` y `plan-mejoras.md` §20:
   - `&&` en lugar de `;` (con `;` el `.ok` se crea aunque falle);
   - `flock -n` (o `mkdir` como bloqueo) y `set -e`;
   - `migrate --pretend` antes de migrar.
@@ -284,6 +284,11 @@ Matices propios sobre la revisión:
   - `ActaService::cerrarNotas()` la llama antes de cerrar. Si Matrícula no responde, **no cierra** y lo explica (decisión: el acta tampoco podría enviarse, y así no sale con una lista vieja). Un alumno nuevo sin notas aparece en «Faltan notas». No aplica a cursos locales ni sin conexión configurada.
   - `SINCRONIZAR_CADA_HORAS` (24 = diaria a las 05:30; 6 durante la matrícula → `30 */6 * * *`).
   - Pruebas: 111 (5 nuevas: tope de páginas, total que no cuadra, filtro por curso, alta y retiro de última hora al cerrar, Matrícula caída al cerrar). `tests/TestCase.php::simularPadron()` responde a la API con la lista de la base de prueba; las pruebas HTTP de actas ahora solo miran los POST. Pint sin cambios.
+- **2026-12-05 · Fase 7.7 — Cron seguros.** Docs: `DESPLIEGUE.md`, `ANALISIS_DESPLIEGUE.md` y `plan-mejoras.md` §19 y §20 (este último fuera de los repos).
+  - Plantilla de cron de un solo uso: `[ ! -f T.ok ] && mkdir T.lock 2>/dev/null && ( date && P1 && P2 && touch T.ok && echo TERMINÓ BIEN || echo FALLÓ ) >> T.log 2>&1`. **`mkdir` en lugar de `flock`**: es atómico y no depende de que el hosting tenga `flock`. Tras un fallo no se reintenta sola; para reintentar se borra la carpeta `.lock`. Probada en `sh` con 4 casos: falla, no reintenta, reintenta al borrar el lock y no repite tras el éxito.
+  - Actualizaciones en dos tiempos: `migrate --pretend` (revisar el SQL) y luego `migrate --force --isolated`. Primera instalación **sin** `--isolated`: comprobado que falla en una base vacía (la tabla de caché no existe) y que `--pretend` sí funciona en una base vacía.
+  - Pasos nuevos: `API_IPS_PERMITIDAS` y `API_TOKEN_DIAS` en el `.env` de Matrícula (act. 8). Desde la PC la API da 403; desde el servidor, 401. Cron de respaldo (`15 2 * * *`), sincronización `30 5 * * *` (cada 6 h durante la matrícula), base `_acadprueba` y prueba `respaldo:crear && respaldo:probar`. Rotación del token en 4 pasos (`DESPLIEGUE.md` §10).
+  - No se tocaron los cron de las actualizaciones 1, 2 y 4 en `plan-mejoras.md` §8–12: son registro de lo ya hecho.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

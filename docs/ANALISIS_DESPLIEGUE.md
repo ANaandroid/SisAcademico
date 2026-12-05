@@ -1,6 +1,6 @@
 # Análisis: la mejor forma de desplegar el Sistema Académico
 
-> **Actualización 2026-12-03:** un profesional revisó este plan. Aprobó la arquitectura, pero pidió corregir antes 9 puntos: orden de actas, cliente en `previa()`, allowlist de IP y caducidad del token, respaldo del Académico, reintentos con límite, paginación, cron con `&&` y `flock`, y una prueba en MariaDB. Detalle y estado: «Fase 7» en `TAREAS_SISTEMA_ACADEMICO.md`. Los comandos cron de este documento usan todavía `;`: **no usarlos así**.
+> **Actualización 2026-12-03:** un profesional revisó este plan. Aprobó la arquitectura, pero pidió corregir antes 9 puntos: orden de actas, cliente en `previa()`, allowlist de IP y caducidad del token, respaldo del Académico, reintentos con límite, paginación, cron con `&&` y `flock`, y una prueba en MariaDB. Detalle y estado: «Fase 7» en `TAREAS_SISTEMA_ACADEMICO.md`. **2026-12-05:** la Fase 7 está casi terminada. Los cron de un solo uso siguen ahora una plantilla segura: `&&` entre pasos, un candado con `mkdir` y `--pretend` antes de migrar en las actualizaciones. Usar siempre los comandos de `DESPLIEGUE.md` y de `plan-mejoras.md` §20, no los de versiones anteriores de este documento.
 
 Fecha: 2026-12-02. Se basa en lo que ya funciona con Matrícula y en una revisión del hosting desde fuera (DNS, cabeceras y certificado). Los pasos concretos están en `docs/DESPLIEGUE.md`.
 
@@ -37,7 +37,7 @@ navegador ──HTTPS──► matriculas.navussync.com ──► /home/USUARIO/
 navegador ──HTTPS──► academico.navussync.com  ──► /home/USUARIO/sisacademico/public  ──► BD USUARIO_academico  (usuario propio)
                                                    │
                                                    └──HTTPS + token (Bearer)──► matriculas.navussync.com/api/v1
-cron: reenviar actas cada 15 min · sincronizar a diario · (Matrícula: sus propios cron)
+cron: reenviar actas cada 15 min · sincronizar a diario (cada 6 h durante la matrícula) · respaldo diario · (Matrícula: sus propios cron)
 ```
 
 - **Dos bases de datos y dos usuarios de BD.** Cada sistema solo puede tocar su propia base. Una contraseña filtrada no expone la otra base, y cada una se respalda y restaura por separado.
@@ -50,7 +50,7 @@ cron: reenviar actas cada 15 min · sincronizar a diario · (Matrícula: sus pro
 |---|---|---|---|
 | 1 | Las dependencias del Académico exigían **PHP ≥ 8.4.1** (Symfony 8). En la PC hay PHP 8.4 y el hosting tiene 8.3 | **Error 500 en todas las páginas** («Composer detected issues in your platform») | `config.platform.php = 8.2.0`, igual que Matrícula. Bajaron 7 paquetes a Symfony 7.4. Las **95 pruebas pasan en PHP 8.3.37** (contenedor oficial) |
 | 2 | Puse un `.htaccess` en la raíz del proyecto, copiado de Matrícula | El mismo **bucle de redirecciones (500, AH00124)** que tuvo Matrícula | Eliminado. La guía dice no ponerlo |
-| 3 | Un cron cada minuto con `schedule:run` | Arranca Laravel 1 440 veces al día. Además, si el hosting bloquea `proc_open`, no funciona | Dos cron directos (cada 15 min y diario), como en Matrícula |
+| 3 | Un cron cada minuto con `schedule:run` | Arranca Laravel 1 440 veces al día. Además, si el hosting bloquea `proc_open`, no funciona | Tres cron directos (reenvío cada 15 min, sincronización y respaldo diarios), como en Matrícula |
 
 Revisé también el zip de la **actualización 8 de Matrícula**: no trae `.htaccess` ni `.env`, y sus dependencias aceptan PHP 8.2. Está bien.
 
@@ -82,9 +82,9 @@ Revisé también el zip de la **actualización 8 de Matrícula**: no trae `.htac
 | 2 | **Respaldo de Matrícula** (base + carpeta) | No | — |
 | 3 | Actualización 8 de Matrícula, en un horario sin uso | Sí, ~1 min | Restaurar carpeta y base del paso 2. Las migraciones solo **agregan** tablas y una columna |
 | 4 | Verificación otra vez: la API debe responder 401 | No | — |
-| 5 | Token (cron único) | No | Revocar con `--revocar` |
+| 5 | Token (cron único; vence a los 90 días) | No | Revocar con `--revocar` |
 | 6 | Subdominio, SSL, base, `.env` y zip del Académico | No | Borrar el subdominio y la carpeta; Matrícula no se entera |
-| 7 | Instalación (cron único) y los dos cron permanentes | No | — |
+| 7 | Instalación (cron único) y los tres cron permanentes | No | — |
 | 8 | Prueba en línea | Solo lectura | — |
 
 **Cuidado con la prueba en línea:** Matrícula ya está en **producción real**. En el Académico en línea se puede sincronizar, asignar cursos, registrar notas y cerrar, pero **no apruebes un acta de prueba**: al aprobarla se envía y **escribe notas reales** en Matrícula. Las pruebas de envío ya se hicieron en local, contra la API real con datos demo. En línea, el primer acta que se apruebe debe ser una de verdad.
