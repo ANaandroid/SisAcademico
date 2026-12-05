@@ -202,9 +202,9 @@ Alternativa: un solo cron cada minuto con `php artisan schedule:run`. Solo funci
 2. Sube el zip de la actualización y extráelo encima, sin tocar `.env` ni `storage/`.
 3. **Primero, ver qué haría la migración** (no cambia nada). Cron de un solo uso (cambia N):
    ```
-   cd /home/USUARIO/sisacademico && [ ! -f storage/logs/revisar-N.ok ] && mkdir storage/logs/revisar-N.lock 2>/dev/null && ( date && /usr/local/apps/php83/bin/php artisan optimize:clear && /usr/local/apps/php83/bin/php artisan migrate --pretend && touch storage/logs/revisar-N.ok && echo "== TERMINÓ BIEN" || echo "== FALLÓ" ) >> storage/logs/revisar-N.log 2>&1
+   cd /home/USUARIO/sisacademico && [ ! -f storage/logs/revisar-N.ok ] && mkdir storage/logs/revisar-N.lock 2>/dev/null && ( date && /usr/local/apps/php83/bin/php artisan optimize:clear && /usr/local/apps/php83/bin/php artisan migrate --pretend --force && touch storage/logs/revisar-N.ok && echo "== TERMINÓ BIEN" || echo "== FALLÓ" ) >> storage/logs/revisar-N.log 2>&1
    ```
-   Borra el cron y lee `revisar-N.log`: lista el SQL de cada migración pendiente. Si ves un `drop` o un cambio que no esperabas, **no sigas** y consulta.
+   Borra el cron y lee `revisar-N.log`: lista el SQL de cada migración pendiente. El `--force` hace falta porque en producción Laravel pide confirmación y el cron no puede responder (se cancelaría). Con `--pretend` igual no cambia nada. Si ves un `drop` o un cambio que no esperabas, **no sigas** y consulta.
 4. **Aplicar**, con `--isolated` (si por error corren dos a la vez, solo una migra):
    ```
    cd /home/USUARIO/sisacademico && [ ! -f storage/logs/actualizacion-N.ok ] && mkdir storage/logs/actualizacion-N.lock 2>/dev/null && ( date && /usr/local/apps/php83/bin/php artisan migrate --force --isolated && /usr/local/apps/php83/bin/php artisan optimize && touch storage/logs/actualizacion-N.ok && echo "== TERMINÓ BIEN" || echo "== FALLÓ" ) >> storage/logs/actualizacion-N.log 2>&1
