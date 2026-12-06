@@ -9,11 +9,11 @@
 
 1. Leer este archivo completo (estado, bitácora y decisiones).
 2. Comprobar que todo sigue en verde: `cd sistema-academico && php artisan test` (78 pruebas) y `cd sistema-matriculas && php artisan test` (105 pruebas).
-3. **Primero la «Fase 7 — Endurecimiento» de abajo** (consulta con el profesional ya hecha). Después, la tarea 6.3 (despliegue), que la hace el usuario siguiendo `plan-mejoras.md` §20, después de leer `docs/ANALISIS_DESPLIEGUE.md` y responder sus 3 decisiones (§8). Cuando avise: comprobar en línea, tag `v1.5` en SisMatricula y `v1.0` en SisAcademico, marcar 6.3 y cerrar la Fase 6.
-4. Pendientes del usuario: subir la actualización 8 de Matrícula al servidor (`plan-mejoras.md` §19) → tag `v1.5`; confirmar rotación de claves y borrado del cron antiguo; limpiar datos de la demo en vivo.
+3. Fases 0–7 terminadas y desplegadas el 2026-12-05. Ver la última entrada de la bitácora para lo que quede por comprobar.
+4. Pendientes del usuario: rotar claves y confirmar el borrado del cron antiguo; limpiar datos de la demo en vivo; renovar el token de la API antes del 2027-03-05 (`DESPLIEGUE.md` §10).
 5. Datos demo locales del Académico: `php artisan migrate:fresh --seed` (contraseña `Academico2026`). Para probar la integración en local: Matrícula en `:8000` con un token de `php artisan integracion:token`, y en el Académico `MATRICULA_API_URL=http://127.0.0.1:8000/api/v1` y `MATRICULA_API_TOKEN=...` en el `.env` (el `.env` no se sube a git).
 
-## 📌 SIGUIENTE SESIÓN: Fase 7 — Endurecimiento antes del despliegue (decidido el 2026-12-03)
+## Fase 7 — Endurecimiento antes del despliegue (decidido el 2026-12-03, terminada el 2026-12-05)
 
 **Contexto.** El 2026-12-02 se preparó el doc de consulta https://claude.ai/artifact/S8V6MeGyDC5S2MEzKLEsmx. El 2026-12-03 el usuario trajo la revisión de un profesional:
 - Arquitectura **aprobada**: dos Laravel separados, dos subdominios, dos bases, API HTTPS + Sanctum, Matrícula dueña de los datos. No hace falta un VPS ahora.
@@ -71,17 +71,17 @@ Matices propios sobre la revisión:
 - Opcional: Sentry.
 - A futuro: cuenta separada o VPS si Matrícula se vuelve crítica (misma cuenta = mismo usuario Unix: si alguien vulnera el Académico, puede leer el `.env` de Matrícula).
 
-## Estado al 2026-12-02 (Fase 6 lista en local; falta el despliegue)
+## Estado al 2026-12-05 (todo desplegado en producción)
 
 | Fase | Qué | Estado |
 |---|---|---|
-| 0 | API v1 en el Sistema de Matrículas (RF-29, RF-30) | ✅ Hecha en local: commit `1ee5029`, 105 pruebas. ⏳ **Falta**: subir `despliegue/sismatricula-actualizacion-8.zip` (cron en `plan-mejoras.md` §19), probar `/api/v1/programas` → 401, tag `v1.5` |
+| 0 | API v1 en el Sistema de Matrículas (RF-29, RF-30) | ✅ En producción (act. 8, tag `v1.5`) |
 | 1 | Base del proyecto `sistema-academico/` (login, roles, docentes, diseño) | ✅ Hecha: repo propio en `sistema-academico/`, commit `1d0ebf4`, 21 pruebas. En GitHub: `ANaandroid/SisAcademico` (privado) |
 | 2 | Integración e importación desde Matrícula | ✅ Hecha: commits `4cb25c1`, `c0fe1d6`, `0da7c3c`; 40 pruebas; probada contra la API real de Matrícula en local |
 | 3 | Asignación de cursos, horarios y sílabos | ✅ Hecha: commits `e8c266b`, `2779d16`, `4228c93`, `fd16082`; 58 pruebas |
 | 4 | Docente: evaluaciones, calificaciones y asistencia | ✅ Hecha: commits `1a130b3`, `ca6f868`, `c154365`, `9df219f`, `4850f0d`; 78 pruebas |
 | 5 | Recuperación, actas y envío a Matrícula | ✅ Hecha: commits `5fe0a43`, `52893e2`, `bac7e1b`, `3f3f629`; 91 pruebas; probada de punta a punta contra la API real de Matrícula en local |
-| 6 | Reportes, documentación, despliegue | 🔄 Código, documentación y paquete hechos (commits `4305021`, `f5f8a18`; 95 pruebas). ⏳ **Falta el despliegue en el hosting (usuario)**: `plan-mejoras.md` §20 |
+| 6 | Reportes, documentación, despliegue | ✅ En producción desde el 2026-12-05 (tag `v1.0`) |
 
 ## Lista de tareas
 
@@ -133,7 +133,7 @@ Matices propios sobre la revisión:
 ### Fase 6 — Reportes y entrega
 - [x] Consolidado de notas, carga docente, asistencia (PDF y CSV) — commit `4305021`
 - [x] README, `docs/DESPLIEGUE.md`, Pint, pruebas, capturas — commit `f5f8a18`
-- [ ] Desplegar en subdominio (p. ej. `academico.navussync.com`), tag `v1.0` — **preparado** (`despliegue/sisacademico-deploy.zip`, `docs/DESPLIEGUE.md`, `plan-mejoras.md` §20); lo sube el usuario
+- [x] Desplegar en subdominio (`https://academico.navussync.com`), tag `v1.0` — ✅ 2026-12-05 (6.3)
 - [x] Actualizar `REGISTRO_AUDITORIA.md` — commit `985b5b5`
 
 ## Bitácora (una entrada por tarea terminada)
