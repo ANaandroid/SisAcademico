@@ -336,6 +336,7 @@ Matices propios sobre la revisión:
   - Prueba de respaldo en producción: copia recibida por correo y «Restauración comprobada» (19 tablas, 15 migraciones). 3 cron permanentes creados por el usuario.
   - Sincronización: 5 programas y 180 cursos; **0 períodos y 0 matriculados** (Matrícula no devolvió ningún período): confirmar con el usuario.
   - Etiquetas locales: `v1.5` (SisMatricula `74dfb44`) y `v1.0` (SisAcademico `ad8c6aa`). Falta el OK para subirlas.
+- **2026-12-05 · Push a GitHub** (pedido del usuario): commits del despliegue y etiquetas `v1.5` (SisMatricula) y `v1.0` (SisAcademico). Queda por confirmar: períodos en Matrícula (la sincronización dio 0), usuarios del Académico, limpieza en el hosting y rotación de claves.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
