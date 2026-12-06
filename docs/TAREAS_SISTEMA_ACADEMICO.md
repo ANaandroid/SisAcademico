@@ -331,6 +331,11 @@ Matices propios sobre la revisión:
 - **2026-12-05 · Actualización 8 en producción.** El usuario siguió los cron de la guía. «Revisar» mostró solo `000016` y `000017`, sin `drop`; «aplicar» (14:09 hora de Lima) migró y optimizó: TERMINÓ BIEN. Desde fuera: `/up` y `/login` 200, API 403 desde una IP no permitida, `/.env` bloqueado. Pendiente: verificación desde el servidor (API 401), token, `.env` del Académico, instalación y cron. Tag `v1.5` cuando se confirme.
 - **2026-12-05 · Verificación desde el servidor tras la act. 8:** la API responde **401** por la URL pública (act. 8 instalada e IP permitida). Preparado `despliegue/env-academico-produccion.txt` (APP_KEY nueva; claves y token los pone el usuario en el servidor). Siguiente: token, `.env`, instalación y cron.
 - **2026-12-05 · Académico instalado en producción** (`https://academico.navussync.com`). Token creado y `.env` puesto por el usuario. Primera instalación: 15 migraciones DONE; `academico:admin` falló por correo no válido y se repitió corregido. El usuario ya ingresó. Pendiente: sincronizar, 3 cron permanentes, usuarios, prueba de respaldo, limpieza y tags.
+- **2026-12-05 · 6.3 Despliegue terminado.** En línea: `https://academico.navussync.com` y Matrícula con la act. 8.
+  - Errores durante la puesta en marcha, ya resueltos: correo del administrador no válido; `MAIL_FROM_ADDRESS` vacío; faltaban privilegios sobre `sep03navu0126d_acadprueba`.
+  - Prueba de respaldo en producción: copia recibida por correo y «Restauración comprobada» (19 tablas, 15 migraciones). 3 cron permanentes creados por el usuario.
+  - Sincronización: 5 programas y 180 cursos; **0 períodos y 0 matriculados** (Matrícula no devolvió ningún período): confirmar con el usuario.
+  - Etiquetas locales: `v1.5` (SisMatricula `74dfb44`) y `v1.0` (SisAcademico `ad8c6aa`). Falta el OK para subirlas.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).
