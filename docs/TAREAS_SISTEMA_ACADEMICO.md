@@ -332,11 +332,12 @@ Matices propios sobre la revisión:
 - **2026-12-05 · Verificación desde el servidor tras la act. 8:** la API responde **401** por la URL pública (act. 8 instalada e IP permitida). Preparado `despliegue/env-academico-produccion.txt` (APP_KEY nueva; claves y token los pone el usuario en el servidor). Siguiente: token, `.env`, instalación y cron.
 - **2026-12-05 · Académico instalado en producción** (`https://academico.navussync.com`). Token creado y `.env` puesto por el usuario. Primera instalación: 15 migraciones DONE; `academico:admin` falló por correo no válido y se repitió corregido. El usuario ya ingresó. Pendiente: sincronizar, 3 cron permanentes, usuarios, prueba de respaldo, limpieza y tags.
 - **2026-12-05 · 6.3 Despliegue terminado.** En línea: `https://academico.navussync.com` y Matrícula con la act. 8.
-  - Errores durante la puesta en marcha, ya resueltos: correo del administrador no válido; `MAIL_FROM_ADDRESS` vacío; faltaban privilegios sobre `sep03navu0126d_acadprueba`.
+  - Errores durante la puesta en marcha, ya resueltos: correo del administrador no válido; `MAIL_FROM_ADDRESS` vacío; faltaban privilegios sobre `USUARIO_acadprueba`.
   - Prueba de respaldo en producción: copia recibida por correo y «Restauración comprobada» (19 tablas, 15 migraciones). 3 cron permanentes creados por el usuario.
   - Sincronización: 5 programas y 180 cursos; **0 períodos y 0 matriculados** (Matrícula no devolvió ningún período): confirmar con el usuario.
   - Etiquetas locales: `v1.5` (SisMatricula `74dfb44`) y `v1.0` (SisAcademico `ad8c6aa`). Falta el OK para subirlas.
 - **2026-12-05 · Push a GitHub** (pedido del usuario): commits del despliegue y etiquetas `v1.5` (SisMatricula) y `v1.0` (SisAcademico). Queda por confirmar: períodos en Matrícula (la sincronización dio 0), usuarios del Académico, limpieza en el hosting y rotación de claves.
+- **2026-12-10 · Repositorios públicos** (pedido del usuario, para su CV). Antes se revisó **todo el historial** de los dos repos: sin `.env`, contraseñas, claves de API, tokens, bases ni respaldos; los datos demo son ficticios y el seeder no corre en producción. Por decisión del usuario se reemplazaron en los archivos actuales (sin reescribir el historial): usuario del hosting → `USUARIO`, nombre del servidor → «servidor compartido», correo del Administrador real → `CORREO_ADMIN` y el número de Yape personal → `900000000` (migración y prueba de Matrícula; en producción el valor está en la base y no cambia). Los valores viejos siguen en commits anteriores.
 
 ## Decisiones ya tomadas (no volver a preguntar)
 - Proyecto **aparte** con BD propia, integrado por **API con token** (Sanctum en Matrícula).

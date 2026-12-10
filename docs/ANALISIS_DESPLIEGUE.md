@@ -8,7 +8,7 @@ Fecha: 2026-12-02. Se basa en lo que ya funciona con Matrícula y en una revisi�
 
 | Dato | Valor | Cómo se supo |
 |---|---|---|
-| Proveedor y panel | SomosHosting, panel **Webuzo**, servidor `serverw100.somoshosting.com` | DNS `ns1/ns2.somoshosting.com`, saludo SMTP |
+| Proveedor y panel | SomosHosting, panel **Webuzo**, servidor compartido | DNS `ns1/ns2.somoshosting.com`, saludo SMTP |
 | IP | `94.72.119.223`. La comparten `navussync.com`, `matriculas.`, `nery.` y `mail.` | DNS |
 | Servidor web | Apache. Lee también los `.htaccess` de las carpetas superiores a `public/` | Cabecera `Server` y el error AH00124 de Matrícula |
 | PHP | 8.3 en `/usr/local/apps/php83/bin/php` (cron y web) | Despliegue de Matrícula |
